@@ -1,16 +1,22 @@
 # tinyCA3: activity, weights with and without synaptic tagging, and the PRP block (report of 2026-11-30)
 
+## 1. Introduction
+
 This report starts again from the beginning of a simulation and covers three points:
 
-1. the electrical activity of every cell group, at the beginning, middle and end of a run;
+1. the electrical activity of every cell group, at the beginning, middle and end of a run (section 4);
 2. the weights of the CA3 recurrent synapses with and without synaptic tagging, before replay, during replay and
-   over the whole run;
-3. what tagging does with and without the PRP block.
+   over the whole run (section 5);
+3. what tagging does with and without the PRP block (section 6).
+
+The model and the conditions are in section 2, a summary of the results in section 3.
 
 Model: layout B, DA and 5-HT released for 10 min at encoding, synthesis trigger with τ_G = 30 min, calibrated drive.
 Replay comes in four epochs (0.5, 1.5, 3 and 6 h after encoding), each of 20 events 90 s apart.
 
-## Architecture
+## 2. Model and methods
+
+### 2.1 Architecture
 
 ![tinyCA3 architecture: EC and DG inputs onto a 5 × 5 grid of CA3 pyramidal cells coloured by pattern (X red, + orange, = dark grey, ‖ light grey), the all-to-all recurrent projection P1, basket-cell feedback P2 and P3, replay feedback P6 to EC, the SWR trigger cells P8, and DA onto the X cells and 5-HT onto the + cells (P7).](../docs/figs/tinyCA3_architecture.svg)
 
@@ -40,7 +46,9 @@ All synapses also have short-term plasticity (facilitation and depletion), which
 outside drives feed the network: an encoding drive onto EC, a burst drive onto the trigger cells for each replay
 event, and a weak background drive onto every pyramidal cell.
 
-**The SWR trigger (P8).** P8 is a projection used only for replay. Ten trigger cells each contact a random 30% of the
+### 2.2 The SWR trigger (P8)
+
+P8 is a projection used only for replay. Ten trigger cells each contact a random 30% of the
 pyramidal cells. At the start of every replay event they fire one short burst, which excites a few random pyramidal
 cells. The recurrent synapses (P1) then decide which pattern, if any, the activity completes into. The trigger is the
 same for every event and favours no pattern, so the stored weights choose what is replayed.
@@ -68,7 +76,9 @@ Two more realistic options are events arising from background activity plus rais
 rest state, with no trigger cells, or a small CA2-like starting group. Both would make the timing and number of
 events an outcome of the model rather than a setting.
 
-**Synapse classes.** The 600 recurrent synapses (P1) are sorted by the patterns of their two cells. An arrow gives
+### 2.3 Synapse classes
+
+The 600 recurrent synapses (P1) are sorted by the patterns of their two cells. An arrow gives
 the direction of the synapse, from the presynaptic to the postsynaptic cell:
 
 **Table 2.** The P1 synapses, sorted by the patterns of their two cells.
@@ -86,7 +96,8 @@ The cross-pattern classes (X→+, +→X, =→‖, ‖→=) are tagged when the u
 their cells then fire together. A class is gated by the modulator of its postsynaptic cell, since capture uses the
 PRPs of that cell.
 
-**Terms.**
+### 2.4 Terms
+
 - **Tag (T̃).** A fast, transient change of a synapse, set by the calcium of coincident pre- and postsynaptic
   firing: up with strong calcium (potentiation), down with moderate calcium (depression). Between events it
   decays with a time constant of about 1.9 h (τ_h / k = 688.4 s / 0.1).
@@ -100,7 +111,7 @@ PRPs of that cell.
 - **Weight (W).** W = 1 + T̃ + z, the factor that scales every quantum the synapse releases.
 - **PRP block.** No PRPs are made (α_P = 0), so tags are set but never captured.
 
-## Conditions
+### 2.5 Conditions
 
 **Table 3.** Simulated conditions.
 
@@ -110,6 +121,8 @@ PRPs of that cell.
 | **no STC** | `--no-stc` | Tags and capture: P1 synapses have `plastic` = 0, so W stays 1. Short-term dynamics are unchanged |
 | **PRP block** | `--prp-block` | Capture: tags are set, but no PRPs are made, so nothing becomes late weight z |
 | **no replay** | `--no-replay` | The replay events (STC otherwise) |
+
+### 2.6 Data, figures and colour code
 
 - **Seed 1** was run with `--trace`, which keeps every spike, the membrane potential of every cell during encoding
   and during every event, the 5-ms tag trace of encoding, and W = 1 + T̃ + z of every synapse before and after each
@@ -130,7 +143,7 @@ with all numbers in `numbers.json`.
 
 Between replay events the model simulates no spikes. Only the slow tag, PRP and capture variables evolve there.
 
-## Summary
+## 3. Summary of results
 
 **Table 4.** Summary of the results.
 
@@ -143,7 +156,7 @@ Between replay events the model simulates no spikes. Only the slow tag, PRP and 
 | 5 | Weights over the whole run (5 seeds) | W at 8 h: 1.53–1.55 with STC, 1.56–1.59 without replay, 1.00 without STC. The unmodulated classes return to 1.006 in every condition |
 | 6 | Tagging with and without the PRP block | The tags are the same until the first replay. Without PRPs, nothing is captured and W at 8 h is 1.004–1.007 (5 seeds), against a late change of 0.53–0.55 with PRPs. Tags alone keep a weight for only about 4 h |
 
-## 1. Electrical activity of every cell group
+## 4. Electrical activity of every cell group
 
 Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 20 events of one replay epoch.
 - **Rasters:** the window shown is 190–290 ms of each 450-ms event; the trigger cells fire at 200 ms. A purple label
@@ -152,7 +165,7 @@ Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 
   run.
 - **Bars:** spikes per cell per event for STC, no STC and PRP block.
 
-### 1.1 Beginning: encoding and the first replay epoch (0–1 h)
+### 4.1 Beginning: encoding and the first replay epoch (0–1 h)
 
 ![Activity at the beginning: (a) raster of encoding, (b) mean membrane potential in encoding, (c, e) rasters of the 20 events of replay epoch 1 with and without STC, (d, f) mean membrane potential per group in those events, (g) spikes per cell per event for STC, no STC and PRP block.](../results/layout_B/report_2026-11-30/fig_A1_activity_beginning.png)
 
@@ -174,7 +187,7 @@ Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 
   - **PRP block.** In epoch 1 it is close to STC: 7 events replay a pattern and 11.3 cells fire. The tags still hold
     most of the weight here; capture has added only 0.10–0.31 of z so far.
 
-### 1.2 Middle: replay epoch 3 (3.0–3.5 h)
+### 4.2 Middle: replay epoch 3 (3.0–3.5 h)
 
 ![Activity in the middle: rasters and mean membrane potentials of the 20 events of replay epoch 3 with and without STC, and spikes per cell per event for STC, no STC and PRP block.](../results/layout_B/report_2026-11-30/fig_A2_activity_middle.png)
 
@@ -188,7 +201,7 @@ Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 
   but it raises recruitment only a little, because the basket-cell inhibition ends each event after one spike in
   most cells.
 
-### 1.3 End: replay epoch 4 (6.0–6.5 h)
+### 4.3 End: replay epoch 4 (6.0–6.5 h)
 
 ![Activity at the end: rasters and mean membrane potentials of the 20 events of replay epoch 4 with and without STC, and spikes per cell per event for STC, no STC and PRP block.](../results/layout_B/report_2026-11-30/fig_A3_activity_end.png)
 
@@ -218,9 +231,9 @@ Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 
 | Events replaying a pattern (of 20) | 9 | 3 | 7 | 3 | 3 | 3 | 1 |
 | Pyramidal cells active (of 25) | 11.7 | 8.9 | 11.3 | 7.6 | 6.9 | 7.9 | 7.6 |
 
-## 2. Weights of the CA3 recurrent synapses with and without synaptic tagging
+## 5. Weights of the CA3 recurrent synapses with and without synaptic tagging
 
-### 2.1 Before replay (encoding and the first 30 min)
+### 5.1 Before replay (encoding and the first 30 min)
 
 ![Weights before replay: (a) W during encoding every 5 ms, with and without STC; (b) W in the first 30 min, with and without STC, with the DA and 5-HT release; (c) the tag T̃ and the captured weight z in the first 30 min.](../results/layout_B/report_2026-11-30/fig_W1_before_replay.png)
 
@@ -247,7 +260,7 @@ Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 
 | 30 min, STC (first replay) | 1.588 | 1.593 | 1.527 | 1.530 | 1.349 | 1.356 |
 | Any time, no STC | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 
-### 2.2 During replay
+### 5.2 During replay
 
 ![Weights during replay: (a) W of each class before and after every one of the 80 replay events, STC, PRP block and no STC; (b) total change of W by the 20 events of each epoch, STC and PRP block.](../results/layout_B/report_2026-11-30/fig_W2_during_replay.png)
 
@@ -281,7 +294,7 @@ are drawn as joins, and the hours between epochs are cut.
 
 No STC: 0 in every class and epoch.
 
-### 2.3 The whole simulation (0–8 h)
+### 5.3 The whole simulation (0–8 h)
 
 ![Weights over the whole run: (a) W of each class in seed 1 with STC, STC without replay and without STC, replay epochs shaded; (b) W at 8 h in 5 seeds for STC, no replay, PRP block and no STC.](../results/layout_B/report_2026-11-30/fig_W3_whole.png)
 
@@ -312,7 +325,7 @@ No STC: 0 in every class and epoch.
   0.03 against 0.007).
 - **DA vs 5-HT.** The DA-gated and 5-HT-gated classes end the same, as in the earlier reports.
 
-## 3. Synaptic tagging with and without the PRP block
+## 6. Synaptic tagging with and without the PRP block
 
 ![Tagging with and without the PRP block: (a, b) the tag T̃ of the DA- and 5-HT-gated classes with PRPs and with the PRP block, and the captured weight z with PRPs; (c) the late weight change at 8 h in 5 seeds; (d) the pyramidal cells recruited by each of the 80 replay events with STC, PRP block and no STC.](../results/layout_B/report_2026-11-30/fig_P1_prp_block.png)
 
@@ -334,7 +347,7 @@ No STC: 0 in every class and epoch.
   synthesis.
 - **Tags in replay.** During replay, the tags are slightly higher under the block (X: 0.34 against 0.32 at 1 h). With
   PRPs, the captured z probably makes the cells fire more second spikes in replay, so the tags are depressed more
-  (see 2.2).
+  (see 5.2).
 - **Replay recruitment (d).**
   - The cells recruited per event follow the weights: STC 11.7, 10.9, 7.6 and 7.9 in the four epochs; PRP block
     11.3, 10.4, 7.2 and 7.5; no STC 8.9, 9.1, 6.9 and 7.6.
@@ -350,7 +363,7 @@ No STC: 0 in every class and epoch.
 | +, with PRPs | 0.492 | 0.291 | 0.157 | 0.032 | 0.487 | 1.491 |
 | +, PRP block | 0.492 | 0.325 | 0.177 | 0.039 | 0 | 1.005 |
 
-## 4. Conclusions
+## 7. Conclusions
 
 1. **Tagging sets up both the memory and its replay.**
    - Without tags, the CA3 recurrent weights never change. Replay then recalls a pattern in 3 of 20 early events,
@@ -369,7 +382,7 @@ No STC: 0 in every class and epoch.
    - With STC, recruitment stays highest throughout.
    - The difference left at 6 h is in the X cells only.
 
-## Open points
+## 8. Open points
 
 - [ ] Between replay events no spikes are simulated, so there is no background activity to read out or to change the
   tags.
