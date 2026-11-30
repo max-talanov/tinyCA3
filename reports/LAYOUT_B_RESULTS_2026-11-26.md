@@ -69,10 +69,10 @@ border in v1 (also 16 cells) behaved the same way.
 
 ![Weight per synapse class](../results/layout_B/fig_B1_classes.png)
 
-**Figure B1.** Mean 1 + T̃ + z per synapse class against time from the start of encoding (log scale). Solid lines are
-the modulated classes, dashed lines their unmodulated twins in the same colour, and the dotted line the pairs never
-presented together. Lines are the mean of 5 seeds; bands are the range. Top: control. Middle: PRP block. Bottom: no
-replay.
+**Figure B1.** Mean 1 + T̃ + z per synapse class against time from the start of encoding (log scale). Warm lines are
+the modulated classes (DA-gated red, 5-HT-gated orange and yellow), grey lines their unmodulated twins, and the black
+dash-dot line the pairs never presented together. Lines are the mean of 5 seeds; bands are the range. Top: control
+(solid). Middle: PRP block (dashed). Bottom: no replay (dotted).
 
 **Table 1.** W = mean 1 + T̃ + z per class at 1 h and 8 h, mean of 5 seeds (8-h range in brackets).
 

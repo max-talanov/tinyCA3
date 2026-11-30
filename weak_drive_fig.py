@@ -14,10 +14,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import ROOT  # noqa: E402
+from palette import HT  # noqa: E402
 from class_stats import SEEDS, final_weight, load  # noqa: E402
 
 RES = ROOT / "results" / "layout_B"
-GCOL = {0.0: "#7f8c8d", 6e-5: "#8e44ad"}
+GCOL = {0.0: "#9a9a9a", 6e-5: HT}   # palette.py: the 5-HT effect warm (orange), GIRK off grey
 GLAB = {0.0: "GIRK off", 6e-5: "GIRK on (6e-5 S/cm²)"}
 CLASSES = ("X", "X→+", "+", "+→X")
 COND = {"control": "_mod10_gate30", "PRP block": "_mod10_gate30_prpblock", "no replay": "_mod10_gate30_norep"}
@@ -43,7 +44,7 @@ def main():
         sc = [r["scale"] for r in rs]
         axes[0].plot(sc, [r["rate_Hz"]["+:+"] for r in rs], "o-", color=GCOL[g], ms=3.5, label=GLAB[g])
         axes[1].plot(sc, [r["Tt"]["+"] for r in rs], "o-", color=GCOL[g], ms=3.5, label=f"+ ({GLAB[g]})")
-        axes[1].plot(sc, [r["Tt"]["X→+"] for r in rs], "s--", color=GCOL[g], ms=3.5, label=f"X→+ ({GLAB[g]})")
+        axes[1].plot(sc, [r["Tt"]["X→+"] for r in rs], "s-.", color=GCOL[g], ms=3.5, label=f"X→+ ({GLAB[g]})")
     for ax in axes[:2]:
         ax.set_xscale("log")
         ax.set_xticks([0.05, 0.1, 0.2, 0.5, 1.0], ["0.05", "0.1", "0.2", "0.5", "1"])

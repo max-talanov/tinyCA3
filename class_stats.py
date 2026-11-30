@@ -29,6 +29,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import BASIC_DISJOINT, LAYOUT, PA, PB, PC, PD, PMIX, RESULTS  # noqa: E402
+from palette import LS_NOREP, LS_PRP, class_colours  # noqa: E402
 
 SEEDS = (1, 2, 3, 4, 5)
 COND = {"10 min + trigger": "_mod10_gate30", "PRP block": "_mod10_gate30_prpblock",
@@ -40,13 +41,12 @@ CTRL_CLASSES = (PC, PD, f"{PC}→{PD}", f"{PD}→{PC}", "none")
 MIX_CLASSES = (f"{PD}→{PA}", f"{PA}→{PD}") if PMIX else ()
 ALL_CLASSES = MOD_CLASSES + CTRL_CLASSES + MIX_CLASSES
 TWIN = {PA: PC, PB: PD, f"{PA}→{PB}": f"{PC}→{PD}", f"{PB}→{PA}": f"{PD}→{PC}"}
-# One colour per twin pair: solid = modulated class, dashed = its unmodulated twin, dotted = never co-presented.
-PAIR_COL = ("#c0392b", "#2e6fd8", "#e67e22", "#16a085")
-CCOL = {**{k: c for k, c in zip(TWIN, PAIR_COL)}, **{v: c for v, c in zip(TWIN.values(), PAIR_COL)}, "none": "#000000",
-        f"{PD}→{PA}": "#8e44ad", f"{PA}→{PD}": "#8e44ad"}
-# Line style: solid = modulated, dashed = twin, dotted = never co-presented; mixed: dash-dot onto X, loose dots onto ‖.
-CLS = {**{k: "-" for k in MOD_CLASSES}, **{k: "--" for k in CTRL_CLASSES}, "none": ":",
-       f"{PD}→{PA}": "-.", f"{PA}→{PD}": (0, (1, 3))}
+# Colour code (palette.py): DA-gated reds, 5-HT-gated oranges, unmodulated twins greys, never co-presented black.
+# Line style: solid, except never co-presented (dash-dot) and the mixed classes (dash-dot-dot); dashed is kept for
+# the PRP block and dotted for no replay.
+CCOL = class_colours(PA, PB, PC, PD)
+CLS = {**{k: "-" for k in MOD_CLASSES + CTRL_CLASSES}, "none": "-.",
+       f"{PD}→{PA}": (0, (3, 1, 1, 1, 1, 1)), f"{PA}→{PD}": (0, (3, 1, 1, 1, 1, 1))}
 CLABEL = {PA: f"{PA} (DA)", PB: f"{PB} (5-HT)", f"{PA}→{PB}": f"{PA}→{PB} (5-HT)", f"{PB}→{PA}": f"{PB}→{PA} (DA)",
           PC: f"{PC}, twin of {PA}", PD: f"{PD}, twin of {PB}", f"{PC}→{PD}": f"{PC}→{PD}, twin of {PA}→{PB}",
           f"{PD}→{PC}": f"{PD}→{PC}, twin of {PB}→{PA}", "none": "never co-presented",
@@ -115,15 +115,16 @@ def main():
         ax = axes[row, 0]
         for k in ALL_CLASSES:
             ws = np.array([np.interp(tg, t, w[k]) for t, w in per_seed])
-            ax.plot(tg, ws.mean(0), color=CCOL[k], lw=1.6 if k in MOD_CLASSES + MIX_CLASSES else 1.2, ls=CLS[k],
+            ls = LS_PRP if "PRP block" in c else LS_NOREP if "no replay" in c else CLS[k]
+            ax.plot(tg, ws.mean(0), color=CCOL[k], lw=1.6 if k in MOD_CLASSES + MIX_CLASSES else 1.2, ls=ls,
                     label=CLABEL[k])
             if len(ws) > 1:
                 ax.fill_between(tg, ws.min(0), ws.max(0), color=CCOL[k], alpha=0.10, lw=0)
         ax.axhline(1.0, color="0.6", lw=0.6)
         ax.set_xscale("log")
         ax.set_xlim(tg[0], 8.0)
-        ax.set_title(f"{c}: solid = modulated, dashed = unmodulated twin"
-                     f"{', purple = mixed' if PMIX else ''} ({len(per_seed)} seeds, band: range)",
+        ax.set_title(f"{c}: warm = DA- or 5-HT-gated, grey = unmodulated twin"
+                     f"{', dash-dot-dot = mixed' if PMIX else ''} ({len(per_seed)} seeds, band: range)",
                      fontsize=8)
         ax.set_ylabel("mean 1 + T̃ + z per synapse class")
     axes[-1, 0].set_xlabel("time from the start of encoding (h, log scale)")

@@ -24,13 +24,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import PROBES, IDX, PA, PATTERN_ORDER, PB, PC, PCOL, PD, RESULTS, CircuitParams  # noqa: E402
+from palette import COLD, WARM  # noqa: E402
 from reference.stc_numpy import advance_slow  # noqa: E402
 from replay_stats import BURST, p_chance  # noqa: E402
 from stc import STCParams  # noqa: E402
 
 RES = RESULTS
 SEEDS = (1, 2, 3, 4, 5)
-STC_COL, STP_COL = "#c0392b", "#555555"
+STC_COL, STP_COL = WARM, COLD   # palette.py: with STC warm, without STC (STP only) cold
 EPOCHS_H = (0.5, 1.5, 3.0, 6.0)
 ENC_ON_MS = {k: 300.0 + i * 2300.0 for i, k in enumerate(PATTERN_ORDER)}
 REPLAY_SCALE = CircuitParams().replay_p1_scale
@@ -123,7 +124,7 @@ def figure_10(stc, nostc, summary):
         ax.plot(t[m], (stp * stcf)[m], "-", color=col, lw=0.6, marker=mk, ms=2.5, label=lab)
     t, stp, stcf = spikes_of(enc, PA, U)
     m = (t > 250) & (t < 1500)
-    ax.step(t[m], stcf[m], where="post", color=STC_COL, lw=1.2, ls="--", label="STC factor 1 + T̃ + z")
+    ax.step(t[m], stcf[m], where="post", color="#7f0000", lw=1.2, label="STC factor 1 + T̃ + z")
     ax.axhline(1, color="k", lw=0.5, ls=":")
     ax.set_xlabel("time in encoding block (ms)")
     ax.set_ylabel("weight per spike W / w0")
@@ -143,7 +144,7 @@ def figure_10(stc, nostc, summary):
         b = enc[name]
         ax.plot(enc["t"] / 1000, 1 + b["Tt"] + b["z"], color=PCOL[name], ls=ls, lw=1.2,
                 label=f"STC factor, {name} synapse")
-    ax.plot(enc0["t"] / 1000, 1 + enc0[PA]["Tt"] + enc0[PA]["z"], color=STP_COL, lw=1.0, ls="--",
+    ax.plot(enc0["t"] / 1000, 1 + enc0[PA]["Tt"] + enc0[PA]["z"], color=STP_COL, lw=1.0,
             label="STC factor without STC (= 1)")
     ax.set_xlabel("time in encoding block (s)")
     ax.set_ylabel(f"W / w0 (dots: spikes of the {PA} synapse)")
@@ -168,7 +169,7 @@ def figure_10(stc, nostc, summary):
     ins = ax.inset_axes([0.09, 0.36, 0.40, 0.30])
     ins.plot(tt / 3600, wt, color=STC_COL, lw=1.2)
     ins.plot(ti / 3600, wi, color=PCOL[PC], lw=1.2, ls="-.")
-    ins.axhline(1, color=STP_COL, lw=0.8, ls="--")
+    ins.axhline(1, color=STP_COL, lw=0.8)
     ins.set_xlim(0, 8)
     ins.set_ylim(0.95, 1.55)
     ins.set_xticks([0, 1, 2, 4, 8])
@@ -177,7 +178,7 @@ def figure_10(stc, nostc, summary):
     ins.set_title("STC factors, linear time", fontsize=6.5, pad=2)
     ins.text(8, 1.30, f"{PA}: DA, captured", color=STC_COL, fontsize=6, ha="right", va="bottom")
     ins.text(8, 1.01, f"{PC}: no PRPs, decays", color=PCOL[PC], fontsize=6, ha="right", va="bottom")
-    ax.axhline(1, color=STP_COL, lw=1.0, ls="--", label="STC factor without STC")
+    ax.axhline(1, color=STP_COL, lw=1.0, label="STC factor without STC")
     for e in EPOCHS_H:
         ax.axvspan(e * 3600, e * 3600 + 1800, color="#999", alpha=0.12, lw=0)
     ax.set_xscale("log")
@@ -201,10 +202,10 @@ def figure_10(stc, nostc, summary):
         ax.plot(tg, ws.mean(0), color=PCOL[k], lw=1.3, label=f"{k}, with STC")
     for sd in SEEDS:
         t, w = pattern_weight(summary["runs"][sd]["nostc"])
-        ax.plot(t, w[PA], color=STP_COL, lw=1.0, ls="--", label="every pattern, without STC" if sd == 1 else None)
+        ax.plot(t, w[PA], color=STP_COL, lw=1.0, label="every pattern, without STC" if sd == 1 else None)
     for e in EPOCHS_H:
         ax.axvspan(e, e + 0.5, color="#999", alpha=0.12, lw=0)
-    ax.axvspan(0, 1, ymin=0.96, ymax=1, color="#e9a3a3", lw=0)
+    ax.axvspan(0, 1, ymin=0.96, ymax=1, color="#f4a582", lw=0)
     ax.text(0.5, 0.985, "DA, 5-HT", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=6.5)
     ax.set_xlabel("time (h)")
     ax.set_ylabel("mean 1 + T̃ + z inside the pattern")
@@ -226,7 +227,7 @@ def figure_11(summary):
         ax.fill_between(x, w.min(0), w.max(0), color=PCOL[k], alpha=0.2, lw=0)
         ax.plot(x, w.mean(0), color=PCOL[k], lw=1.2, marker=".", ms=2.5, label=k)
     w0 = np.array([at_events(runs[sd]["nostc"])[1][PA] for sd in SEEDS])
-    ax.plot(np.arange(w0.shape[1]), w0.mean(0), color=STP_COL, ls="--", lw=1, label="all, without STC")
+    ax.plot(np.arange(w0.shape[1]), w0.mean(0), color=STP_COL, lw=1, label="all, without STC")
     for i, e in enumerate(EPOCHS_H):
         ax.axvline(20 * i - 0.5, color="k", lw=0.4)
         ax.text(20 * i + 10, 1.0, f"{e:g}–{e + 0.5:g} h", transform=ax.get_xaxis_transform(), ha="center",
@@ -241,8 +242,8 @@ def figure_11(summary):
     x = np.arange(len(PATTERN_ORDER))
     wbar = 0.27
     for j, (cond, col, hatch, lab) in enumerate((("stc", None, None, "with STC"),
-                                                 ("nostc", "#bbbbbb", None, "without STC"),
-                                                 ("chance_stc", "white", "///", "chance (with STC)"))):
+                                                 ("nostc", STP_COL, None, "without STC"),
+                                                 ("chance_stc", "#d9d9d9", None, "chance (with STC)"))):
         if cond == "chance_stc":
             vals = np.array([[summary["counts"][sd]["stc"][k]["expected"] for k in PATTERN_ORDER] for sd in SEEDS])
         else:

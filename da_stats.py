@@ -83,7 +83,7 @@ def main():
         t, zz = slow[sd]
         ax.plot(t / 3600, zz, lw=0.8, label=f"seed {sd} ({n_da[sd]} DA events)")
     t, zz = slow_rep
-    ax.plot(t / 3600, zz, "k--", lw=0.8, label="seed 1, replay without DA")
+    ax.plot(t / 3600, zz, color="#9a9a9a", lw=1.2, label="seed 1, replay without DA")
     ax.set_xlabel("time after encoding (h)")
     ax.set_ylabel(f"mean z of {PA}")
     ax.set_title(f"capture of {PA} over time", fontsize=8)

@@ -119,7 +119,7 @@ def main():
         s = np.arange(n) * 6.0
         ax.plot(t, calcium(s, s, t), color=col, lw=1.5, label=f"replay: {n} spike{'s' if n > 1 else ''}, pre and post, 6 ms apart")
     s = np.arange(9) * 10.5
-    ax.plot(t, calcium(s, s, t), color="#2e6fd8", lw=1.5, label="encoding: 9-spike burst at 95 Hz")
+    ax.plot(t, calcium(s, s, t), color="k", lw=1.5, label="encoding: 9-spike burst at 95 Hz")
     ax.axhspan(TH_D, TH_P, color="#f5b7b1", alpha=0.35, lw=0)
     ax.axhline(TH_P, color="#27ae60", lw=1, ls="--")
     ax.text(138, TH_P + 0.08, "θ_p = 3: potentiation", ha="right", color="#27ae60", fontsize=7)
@@ -134,7 +134,7 @@ def main():
              for s in [np.asarray(enc["spikes"][("PYR", c)])] for ton in (ton0, ton0 + 500, ton0 + 1000)]
     enc_n = [n for n in enc_n if n > 2]
     ax.hist(rep_n, bins=bins, color="#e67e22", alpha=0.8, label=f"replay event ({len(rep_n)} cell firings)")
-    ax.hist(enc_n, bins=bins, color="#2e6fd8", alpha=0.6, label=f"encoding burst, active cells ({len(enc_n)})")
+    ax.hist(enc_n, bins=bins, color="k", alpha=0.6, label=f"encoding burst, active cells ({len(enc_n)})")
     ax.set_yscale("log")
     ax.set_xlabel("spikes per cell")
     ax.set_ylabel("count")
@@ -157,7 +157,7 @@ def main():
     ax.clabel(cs, fmt={TH_D: "θ_d", TH_P: "θ_p"}, fontsize=7)
     ax.plot([6], [1], "o", color="#e67e22", ms=5)
     ax.plot([6], [2], "o", color="#e67e22", ms=5)
-    ax.plot([10.5], [8], "s", color="#2e6fd8", ms=5)
+    ax.plot([10.5], [8], "s", color="k", ms=5)
     ax.set_xlabel("interspike interval (ms)")
     ax.set_ylabel("spikes (pre and post together)")
     ax.set_title("(d) peak calcium of a pre+post burst: θ_p needs 3 spikes ≤ 8 ms or 4 ≤ 17 ms apart", fontsize=8)

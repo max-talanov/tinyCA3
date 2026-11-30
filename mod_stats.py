@@ -17,12 +17,13 @@ import numpy as np  # noqa: E402
 
 from circuit import MODULATED, P6, PA, PAB, PB, RESULTS, PATTERN_ORDER  # noqa: E402
 from prp_stats import EPOCHS_H, PCOL, SEEDS, TOL, epoch_counts, w_at, w_final  # noqa: E402
+from palette import LS_PRP, WARM, bar as pbar  # noqa: E402
 from replay_stats import ALPHA, BURST, p_chance  # noqa: E402
 from stc_compare import load  # noqa: E402
 
 RES = RESULTS
 COND = {"60 min": "", "10 min": "_mod10", "5 min": "_mod5", "PRP block": "_prpblock"}
-LS = {"60 min": "-", "10 min": "--", "5 min": "-.", "PRP block": ":"}
+LS = {"60 min": "-", "10 min": "-.", "5 min": (0, (3, 1, 1, 1, 1, 1)), "PRP block": LS_PRP}   # dashed = PRP block
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
 
 
@@ -79,7 +80,7 @@ def main():
     ax.text(8, TOL, "w0 + 10%", ha="right", va="bottom", fontsize=6.5)
     ax.set_xlabel("time (h)")
     ax.set_ylabel("mean 1 + T̃ + z inside the pattern")
-    ax.set_title(f"{PA} (red) and {PB} (blue), mean of 5 seeds", fontsize=8)
+    ax.set_title(f"{PA} (red) and {PB} (orange), mean of 5 seeds", fontsize=8)
     ax.legend(frameon=False, fontsize=6.5, title="DA / 5-HT on for", title_fontsize=6.5)
 
     ax = axes[1]
@@ -88,8 +89,8 @@ def main():
     for j, c in enumerate(COND):
         vals = np.array([[w_final(runs[c][sd])[k] for k in PATTERN_ORDER] for sd in SEEDS])
         xs = x + (j - 1.5) * wbar
-        ax.bar(xs, vals.mean(0) - 1, wbar, bottom=1, color=[PCOL[k] for k in PATTERN_ORDER],
-               alpha=(1.0, 0.7, 0.45, 0.2)[j], edgecolor="k", lw=0.4, label=c)
+        pbar(ax, xs, vals.mean(0) - 1, wbar, [PCOL[k] for k in PATTERN_ORDER], prp_block=c == "PRP block",
+             bottom=1, alpha=(1.0, 0.7, 0.45, 1.0)[j], edgecolor="k", lw=0.4, label=c)
         for i in range(len(SEEDS)):
             ax.plot(xs, vals[i], "k.", ms=1.8)
     ax.axhline(TOL, color="k", lw=0.6, ls=":")
@@ -102,7 +103,7 @@ def main():
     for c in COND:
         obs = [sum(out[c]["replays_per_epoch"][k][e] for k in MODULATED) for e in range(4)]
         chn = [sum(out[c]["chance_per_epoch"][k][e] for k in MODULATED) for e in range(4)]
-        ax.plot(range(4), obs, marker="o", ms=3.5, ls=LS[c], color="#8e44ad", label=c)
+        ax.plot(range(4), obs, marker="o", ms=3.5, ls=LS[c], color=WARM, label=c)
         ax.plot(range(4), chn, marker="o", ms=3, ls=LS[c], color="#bbbbbb", mfc="white")
     ax.plot([], [], color="#bbbbbb", marker="o", ms=3, mfc="white", label="chance (same style)")
     ax.set_xticks(range(4), [f"{e:g}–{e + 0.5:g} h" for e in EPOCHS_H])

@@ -100,7 +100,7 @@ def main():
     ax.bar(x - w / 2, m, w, yerr=sd, color=[PCOL[k] for k in PATTERN_ORDER], capsize=2, label="observed")
     me = [summary[k]["expected_mean"] for k in PATTERN_ORDER]
     se = [summary[k]["expected_sd"] for k in PATTERN_ORDER]
-    ax.bar(x + w / 2, me, w, yerr=se, color="white", edgecolor="k", hatch="///", capsize=2, label="chance")
+    ax.bar(x + w / 2, me, w, yerr=se, color="#d9d9d9", edgecolor="k", lw=0.4, capsize=2, label="chance")
     for sdn in SEEDS:
         ax.plot(x - w / 2 + np.random.default_rng(sdn).uniform(-0.1, 0.1, len(x)),
                 [stats[sdn][k]["observed"] for k in PATTERN_ORDER], "k.", ms=3)

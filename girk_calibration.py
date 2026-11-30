@@ -18,6 +18,7 @@ from scipy.optimize import least_squares  # noqa: E402
 
 from cells import PyrParams, build_pyr, h  # noqa: E402
 from circuit import ROOT  # noqa: E402
+from palette import HT  # noqa: E402
 
 OUT = ROOT / "results" / "layout_B"
 V_FIG5B = np.array([-110, -100, -90, -80, -70, -60, -50, -40, -30.0])
@@ -78,7 +79,7 @@ def main():
     ax = axes[0]
     vv = np.linspace(-115, -25, 200)
     ax.plot(V_FIG5B, I_FIG5B, "ko", ms=4, label="Johnston et al. 2014, Fig. 5B")
-    ax.plot(vv, iv(vv, vh, k) / abs(iv(-110.0, vh, k)), color="#8e44ad", lw=1.6,
+    ax.plot(vv, iv(vv, vh, k) / abs(iv(-110.0, vh, k)), color=HT, lw=1.6,
             label=f"model: vhalf {vh:.0f} mV, vslope {k:.1f} mV")
     ax.axhline(0, color="0.6", lw=0.6)
     ax.set_xlabel("membrane potential (mV)")
@@ -87,9 +88,9 @@ def main():
     ax.legend(frameon=False, fontsize=6.5)
     ax = axes[1]
     ax.axhspan(DV_MEAS - DV_SEM, DV_MEAS + DV_SEM, color="0.85", lw=0)
-    ax.axhline(DV_MEAS, color="k", lw=0.8, ls="--", label="measured 4.3 ± 1.6 mV (Fig. 4C)")
-    ax.plot(gs * 1e5, dv, "o-", color="#8e44ad", ms=3.5, label=f"model cell held at {v0:.0f} mV")
-    ax.plot([G_USED * 1e5], [dv_used], "s", color="#8e44ad", ms=7, mfc="white", label=f"used: {dv_used:.1f} mV")
+    ax.axhline(DV_MEAS, color="k", lw=0.8, ls="-.", label="measured 4.3 ± 1.6 mV (Fig. 4C)")
+    ax.plot(gs * 1e5, dv, "o-", color=HT, ms=3.5, label=f"model cell held at {v0:.0f} mV")
+    ax.plot([G_USED * 1e5], [dv_used], "s", color=HT, ms=7, mfc="white", label=f"used: {dv_used:.1f} mV")
     ax.set_xlabel("gmax (10⁻⁵ S/cm²)")
     ax.set_ylabel("hyperpolarization (mV)")
     ax.set_title("(b) size of the effect", fontsize=8)

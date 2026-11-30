@@ -18,11 +18,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import CELL_IDS, IDX, PA, PAB, PATTERN_ORDER, PB, PC, PCOL, PD, RESULTS, PATTERNS  # noqa: E402
+from palette import DA, HT, TYPE  # noqa: E402
 
 RES = RESULTS
 BURST = 23   # events with >= 23 of 25 PYR active are whole-network bursts, not pattern replays
-TCOL = {"PYR": "#d35400", "BC": "#1f5fbf", "EC": "#16a085", "DG": "#8e44ad", "SWT": "#555555"}
-DA_COL, HT_COL = "#c0392b", "#2e6fd8"
+TCOL = {"PYR": "#666666", **TYPE}
+DA_COL, HT_COL = DA, HT
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
 
 
@@ -132,7 +133,7 @@ def fig_replay_events(e):
         _raster(axes[0, j], ev["spikes"])
         _pop_v(axes[1:, j], t, ev["v"])
         for ax in axes[:, j]:
-            ax.axvline(200.0, color="k", lw=0.6, ls="--")
+            ax.axvline(200.0, color="k", lw=0.6, ls="-.")
             ax.set_xlim(100, 450)
         glyphs = " + ".join(ev["replayed"]) if ev["replayed"] else "no replay"
         col = PCOL[ev["replayed"][0]] if ev["replayed"] else "k"
@@ -197,8 +198,8 @@ def fig_overview(d, e):
               f"{PC} only": set(PATTERNS[PC]) - set(PATTERNS[PAB]),
               f"{PD} only": set(PATTERNS[PD]) - set(PATTERNS[PAB])}
     gcol = {f"{PA} cells (DA)": PCOL[PA], f"{PB} cells (5-HT)": PCOL[PB], f"{PC} only": PCOL[PC], f"{PD} only": PCOL[PD]}
-    gsty = {f"{PA} cells (DA)": dict(lw=3.0, ls="-", alpha=0.5), f"{PB} cells (5-HT)": dict(lw=1.2, ls="--"),
-            f"{PC} only": dict(lw=3.0, ls="-", alpha=0.5), f"{PD} only": dict(lw=1.2, ls="--")}
+    gsty = {f"{PA} cells (DA)": dict(lw=3.0, ls="-", alpha=0.5), f"{PB} cells (5-HT)": dict(lw=1.2, ls="-."),
+            f"{PC} only": dict(lw=3.0, ls="-", alpha=0.5), f"{PD} only": dict(lw=1.2, ls="-.")}
     for g, cells in groups.items():
         axes[4].plot(th, P[:, [IDX[c] for c in cells]].mean(axis=1), color=gcol[g], label=g, **gsty[g])
     axes[4].set_ylabel("PRP pool P")

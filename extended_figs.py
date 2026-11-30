@@ -22,6 +22,7 @@ import numpy as np  # noqa: E402
 
 from circuit import CELL_IDS, PATTERN_ORDER, PATTERNS, PCOL, ROOT  # noqa: E402
 from class_stats import CCOL, CLS, COND, SEEDS, load  # noqa: E402
+from palette import DA, HT, LS_PRP, TYPE  # noqa: E402
 
 RES = ROOT / "results" / "layout_B"
 OUT = RES / "extended"
@@ -34,8 +35,7 @@ GATE = {"DA": ("X", "+→X"), "5-HT": ("+", "X→+"), "none": ("=", "‖", "=→
 EPOCHS_H = (0.5, 1.5, 3.0, 6.0)
 EPOCH_LEN_H = 19 * 90 / 3600.0
 GROUPS = [("PYR", g) for g in ("X", "+", "=", "‖")] + [("BC", None), ("EC", None), ("DG", None), ("SWT", None)]
-GCOL = {"PYR X": PCOL["X"], "PYR +": PCOL["+"], "PYR =": PCOL["="], "PYR ‖": PCOL["‖"], "BC": "#555555",
-        "EC": "#d4a017", "DG": "#16a085", "SWT": "#8e44ad"}
+GCOL = {"PYR X": PCOL["X"], "PYR +": PCOL["+"], "PYR =": PCOL["="], "PYR ‖": PCOL["‖"], **TYPE}
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
 
 
@@ -75,15 +75,15 @@ def fig_whole(D, nums):
     fig, axes = plt.subplots(3, 1, figsize=(9, 8), sharex=True, gridspec_kw=dict(height_ratios=[1, 3, 1.4]))
     ax = axes[0]
     t = np.asarray(d["slow_t"]) / 3600.0
-    for m, col, idx in (("DA", "#c0392b", "X"), ("5-HT", "#2e6fd8", "+")):
+    for m, col, idx in (("DA", DA, "X"), ("5-HT", HT, "+")):
         cells = [CELL_IDS.index(c) for c in PATTERNS[idx]]
         ax.plot(t, d["slow_G"][:, cells].mean(1), color=col, lw=1.4, label=f"trigger G in {idx} cells ({m})")
-        ax.plot(t, d["slow_P"][:, cells].mean(1), color=col, lw=1.0, ls="--", label=f"PRP pool P in {idx} cells")
+        ax.plot(t, d["slow_P"][:, cells].mean(1), color=col, lw=1.0, ls="-.", label=f"PRP pool P in {idx} cells")
     other = [CELL_IDS.index(c) for c in PATTERNS["="] + PATTERNS["‖"]]
-    ax.plot(t, d["slow_P"][:, other].mean(1), color="0.5", lw=1.0, ls="--", label="P in = and ‖ cells")
+    ax.plot(t, d["slow_P"][:, other].mean(1), color="0.5", lw=1.0, ls="-.", label="P in = and ‖ cells")
     for p in d["pulses"]:
-        ax.axvspan(p["t_on_s"] / 3600, (p["t_on_s"] + p["dur_s"]) / 3600, color="#c0392b" if p["source"] == "DA"
-                   else "#2e6fd8", alpha=0.25, lw=0)
+        ax.axvspan(p["t_on_s"] / 3600, (p["t_on_s"] + p["dur_s"]) / 3600, color=DA if p["source"] == "DA"
+                   else HT, alpha=0.25, lw=0)
     shade_epochs(ax)
     ax.set_ylabel("G, P")
     ax.set_title("(a) modulators (bands: 10-min DA and 5-HT release), synthesis trigger and PRPs, seed 1", fontsize=8)
@@ -103,14 +103,14 @@ def fig_whole(D, nums):
     ax = axes[2]
     shade_epochs(ax)
     for gate, ks in (("DA", GATE["DA"]), ("5-HT", GATE["5-HT"]), ("none", GATE["none"])):
-        for c, ls in (("replay", "-"), ("PRP block", "--")):
+        for c, ls in (("replay", "-"), ("PRP block", LS_PRP)):
             ws = []
             for s in SEEDS:
                 dd = load(s, COND["10 min + trigger" if c == "replay" else "PRP block"])
                 ws.append(np.mean([W_series(dd, k)[1] for k in ks], 0))
             tt = np.asarray(load(SEEDS[0], COND["PRP block"])["slow_t"]) / 3600.0
             ax.plot(tt, np.mean(ws, 0), ls=ls, lw=1.5,
-                    color={"DA": "#c0392b", "5-HT": "#2e6fd8", "none": "0.5"}[gate],
+                    color={"DA": DA, "5-HT": HT, "none": "0.5"}[gate],
                     label=f"{gate}-gated, {'PRPs' if c == 'replay' else 'PRP block'}")
             nums.setdefault("E1_gate_means_8h", {})[f"{gate}, {c}"] = round(float(np.mean(ws, 0)[-1]), 4)
     ax.set_xlabel("time from encoding (h)")
@@ -141,7 +141,7 @@ def zoom(D, t0, t1, title, fname, enc_panel=False):
             ax.text(ton / 1000, 1.72, k, color=PCOL[k], fontsize=7)
         for p in d["pulses"]:
             ax.annotate(f"{p['source']} on", xy=(p["t_on_s"], 0.98), fontsize=6,
-                        color="#c0392b" if p["source"] == "DA" else "#2e6fd8")
+                        color=DA if p["source"] == "DA" else HT)
         ax.set_xlabel("time (s)")
         ax.set_ylabel("W = 1 + T̃ (z = 0 during encoding)")
         ax.set_title("(a) encoding, tags every 5 ms", fontsize=8)
@@ -186,14 +186,15 @@ def fig_updown(D, nums):
     d = D["replay"]
     ax = axes[0, 0]
     bins = np.linspace(1.40, 1.75, 71)
-    for (name, (ts, W)), col in zip(d["snapshots"].items(), ("#95a5a6", "#2980b9", "#2c3e50")):
-        for gate, ls in (("DA", "-"), ("5-HT", "--")):
+    for (name, (ts, W)), lw, al in zip(d["snapshots"].items(), (0.8, 1.2, 1.8), (0.45, 0.7, 1.0)):
+        for gate, col in (("DA", DA), ("5-HT", HT)):
             m = np.any([d["masks"]["syn:" + k] for k in GATE[gate]], 0)
-            ax.hist(1 + W[m], bins=bins, histtype="step", color=col, ls=ls, lw=1.2,
+            ax.hist(1 + W[m], bins=bins, histtype="step", color=col, alpha=al, lw=lw,
                     label=f"{gate}-gated, {name}")
     ax.set_xlabel("W = 1 + T̃ + z per synapse")
     ax.set_ylabel("synapses")
-    ax.set_title("(a) seed 1: W of DA-gated (solid) and 5-HT-gated (dashed) synapses at three times", fontsize=8)
+    ax.set_title("(a) seed 1: W of DA-gated (red) and 5-HT-gated (orange)\nsynapses at three times (thicker: later)",
+                 fontsize=8)
     ax.legend(frameon=False, fontsize=5.5)
     ax = axes[0, 1]
     bounds = (0.0, 0.5, 1.5, 3.0, 6.0, 8.0)
@@ -231,7 +232,7 @@ def fig_updown(D, nums):
         dn_s.append(float(dW[dW < 0].sum()))
     x = np.arange(len(d["events"]))
     ax.bar(x, up_n, color="#27ae60", width=0.8, label="synapses up (ΔW > 0.001)")
-    ax.bar(x, [-v for v in dn_n], color="#c0392b", width=0.8, label="synapses down (ΔW < −0.001)")
+    ax.bar(x, [-v for v in dn_n], color="#4d4d4d", width=0.8, label="synapses down (ΔW < −0.001)")
     for i, e in enumerate(d["events"]):
         if e["replayed"]:
             ax.text(i, max(up_n) * 1.02, "·", color="#8e44ad", ha="center", fontsize=10)
@@ -245,7 +246,7 @@ def fig_updown(D, nums):
                                    down_sum=[round(v, 4) for v in dn_s])
     ax = axes[1, 1]
     tt = np.asarray(load(SEEDS[0], COND["10 min + trigger"])["slow_t"]) / 3600.0
-    for c, ls in (("10 min + trigger", "-"), ("10 min + trigger, no replay", ":"), ("PRP block", "--")):
+    for c, ls in (("10 min + trigger", "-"), ("10 min + trigger, no replay", (0, (1, 1.5))), ("PRP block", LS_PRP)):
         r = []
         for s in SEEDS:
             dd = load(s, COND[c])

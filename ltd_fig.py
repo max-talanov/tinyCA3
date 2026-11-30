@@ -13,12 +13,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import ROOT  # noqa: E402
+from palette import DA2, HT, HT2, LS_PRP  # noqa: E402
 from class_stats import SEEDS, final_weight, load  # noqa: E402
 
 RES = ROOT / "results" / "layout_B"
 SUF = {"control": "_mod10_gate30_mf0.15", "PRP block": "_mod10_gate30_prpblock_mf0.15",
        "no replay": "_mod10_gate30_norep_mf0.15"}
-CLS = {"+": "#e67e22", "+→X": "#16a085", "X→+": "#c0392b"}
+CLS = {"+": HT, "+→X": DA2, "X→+": HT2}
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
 
 
@@ -45,7 +46,7 @@ def main():
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.2))
     ax = axes[0]
     for k, col in CLS.items():
-        for c, ls in (("control", "-"), ("PRP block", "--")):
+        for c, ls in (("control", "-"), ("PRP block", LS_PRP)):
             t, w = series(SUF[c], k, "W")
             ax.plot(t, w, ls=ls, color=col, lw=1.6, label=f"{k}, {c}")
     ax.axhline(1, color="0.6", lw=0.6)
@@ -58,8 +59,8 @@ def main():
         t, tt = series(SUF["control"], k, "Tt")
         _, z = series(SUF["control"], k, "z")
         ax.plot(t, tt, color=CLS[k], lw=1.6, label=f"tag T̃, {k}")
-        ax.plot(t, z, color=CLS[k], lw=1.2, ls=":", label=f"captured z, {k}")
-    ax.axhline(-0.2, color="k", lw=0.7, ls="--", label="capture threshold (|T̃| > 0.2)")
+        ax.plot(t, z, color=CLS[k], lw=2.6, alpha=0.4, label=f"captured z, {k}")
+    ax.axhline(-0.2, color="k", lw=0.7, ls="-.", label="capture threshold (|T̃| > 0.2)")
     ax.axhline(0, color="0.6", lw=0.6)
     ax.set_xlim(0, 2.5)
     ax.set_xlabel("time from encoding (h)")

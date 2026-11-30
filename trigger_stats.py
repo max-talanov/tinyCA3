@@ -20,6 +20,7 @@ import numpy as np  # noqa: E402
 from circuit import MODULATED, PA, PATTERNS, PATTERN_ORDER, PB, PC, RESULTS, IDX  # noqa: E402
 from mod_stats import MODULATED, significant  # noqa: E402
 from prp_stats import EPOCHS_H, PCOL, SEEDS, TOL, epoch_counts, w_at, w_final  # noqa: E402
+from palette import DA, LS_PRP, WARM, bar as pbar  # noqa: E402
 from replay_stats import BURST  # noqa: E402
 from stc import ModPulse, STCParams, advance, modulator_at, tag_sum_per_cell  # noqa: E402
 from stc_compare import load  # noqa: E402
@@ -27,9 +28,10 @@ from stc_compare import load  # noqa: E402
 RES = RESULTS
 COND = {"L&T 60 min": "", "10 min, no trigger": "_mod10", "10 min + trigger": "_mod10_gate30",
         "5 min + trigger": "_mod5_gate30", "PRP block": "_prpblock"}
-STY = {"L&T 60 min": dict(color="k", ls="-"), "10 min, no trigger": dict(color="#999999", ls="--"),
-       "10 min + trigger": dict(color="#d35400", ls="-"), "5 min + trigger": dict(color="#d35400", ls="-."),
-       "PRP block": dict(color="#999999", ls=":")}
+# All conditions carry DA, so all are warm; dashed is the PRP block (palette.py).
+STY = {"L&T 60 min": dict(color="#7f0000", ls="-"), "10 min, no trigger": dict(color="#fc8d59", ls="-."),
+       "10 min + trigger": dict(color=WARM, ls="-"), "5 min + trigger": dict(color=WARM, ls=(0, (3, 1, 1, 1, 1, 1))),
+       "PRP block": dict(color="#7f0000", ls=LS_PRP)}
 LAM = [IDX[c] for c in PATTERNS[PA]]
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
 
@@ -101,14 +103,14 @@ def main():
         sel = t <= 180
         ax.plot(t[sel], d["slow_P"][sel][:, LAM].mean(1), lw=1.3, label=c, **STY[c])
         if "trigger" in c and "no" not in c:
-            ax.plot(t[sel], d["slow_G"][sel][:, LAM].mean(1), lw=0.9, alpha=0.6, color="#2e86c1", ls=STY[c]["ls"],
+            ax.plot(t[sel], d["slow_G"][sel][:, LAM].mean(1), lw=0.9, alpha=0.7, color="#555555", ls=STY[c]["ls"],
                     label=f"G, {c.split(',')[0].split(' +')[0]}")
-    ax.axvspan(0, 10, color="#c0392b", alpha=0.12, lw=0)
-    ax.text(5, 1.02, "DA\n10 min", ha="center", va="top", fontsize=6.5, color="#c0392b")
+    ax.axvspan(0, 10, color=DA, alpha=0.12, lw=0)
+    ax.text(5, 1.02, "DA\n10 min", ha="center", va="top", fontsize=6.5, color=DA)
     ax.set_xlabel("time (min)")
     ax.set_ylabel(f"{PA} cells, mean (seed 1)")
     ax.set_ylim(0, 1.05)
-    ax.set_title("PRP pool P (warm) and synthesis trigger G (blue)", fontsize=8)
+    ax.set_title("PRP pool P (warm) and synthesis trigger G (grey)", fontsize=8)
     ax.legend(frameon=False, fontsize=6, loc="upper right")
 
     ax = axes[0, 1]
@@ -131,9 +133,8 @@ def main():
     for j, c in enumerate(COND):
         vals = np.array([[w_final(runs[c][sd])[k] for k in PATTERN_ORDER] for sd in SEEDS])
         xs = x + (j - 2) * wbar
-        ax.bar(xs, vals.mean(0) - 1, wbar, bottom=1, color=[PCOL[k] for k in PATTERN_ORDER],
-               alpha=(1.0, 0.35, 0.85, 0.6, 0.15)[j], edgecolor="k", lw=0.4,
-               hatch=(None, "///", None, None, None)[j])
+        pbar(ax, xs, vals.mean(0) - 1, wbar, [PCOL[k] for k in PATTERN_ORDER], prp_block=c == "PRP block",
+             bottom=1, alpha=(1.0, 0.35, 0.85, 0.6, 1.0)[j], edgecolor="k", lw=0.4)
         for i in range(len(SEEDS)):
             ax.plot(xs, vals[i], "k.", ms=1.6)
     ax.axhline(TOL, color="k", lw=0.6, ls=":")

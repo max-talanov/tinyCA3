@@ -21,6 +21,7 @@ import numpy as np  # noqa: E402
 
 from circuit import IDX, PA, PATTERN_ORDER, RESULTS, PATTERNS  # noqa: E402
 from prp_stats import PCOL, SEEDS  # noqa: E402
+from palette import DA  # noqa: E402
 from replay_stats import BURST  # noqa: E402
 from stc_compare import load  # noqa: E402
 
@@ -102,7 +103,7 @@ def main():
         for i, c in enumerate(S7):
             v = out[m]["section7"]["z_lam_per_seed"][c]
             xi = (j * 3 + i) * 1.0
-            ax.bar(xi, np.mean(v), 0.8, color=("#999999", "#c0392b", "#e9a3a3")[i], alpha=(0.45, 1.0)[j],
+            ax.bar(xi, np.mean(v), 0.8, color=("#999999", DA, "#f4a582")[i], alpha=(0.45, 1.0)[j],
                    edgecolor="k", lw=0.4)
             ax.plot(xi + np.linspace(-0.25, 0.25, len(v)), v, "k.", ms=3)
     ax.set_xticks(range(6), [f"{c}\n{m}" for m in MODEL for c in S7], fontsize=6.5)
@@ -111,26 +112,26 @@ def main():
 
     ax = axes[1, 0]
     r7 = R["trigger"][1]
-    for c, col in (("no DA", "#999999"), ("replay DA", "#c0392b")):
+    for c, col in (("no DA", "#999999"), ("replay DA", DA)):
         for sd in SEEDS:
             d = r7[c][sd]
             ax.plot(np.asarray(d["slow_t"]) / 3600, [v[PA] for v in d["slow_z"]], color=col, lw=0.8,
                     label=c if sd == 1 else None)
     for sd in SEEDS:
         for t in out["trigger"]["section7"]["da_events_h"][sd]:
-            ax.axvline(t, color="#c0392b", lw=0.4, alpha=0.4)
+            ax.axvline(t, color=DA, lw=0.4, alpha=0.4)
     ax.set_xlabel("time after encoding (h)")
     ax.set_ylabel(f"mean z of {PA}")
     ax.set_title(f"X4 with trigger: capture of {PA} (lines: replay DA events)", fontsize=8)
     ax.legend(frameon=False, fontsize=6.5)
 
     ax = axes[1, 1]
-    for sd in SEEDS:
+    for sd, scol in zip(SEEDS, ("#7f0000", "#b2182b", "#d7301f", "#f4511e", "#fc8d59")):
         d = r7["replay DA"][sd]
         t = np.asarray(d["slow_t"]) / 3600
         n = len(out["trigger"]["section7"]["da_events_h"][sd])
-        ln, = ax.plot(t, np.asarray(d["slow_P"])[:, LAM].mean(1), lw=0.9, label=f"seed {sd} ({n} DA)")
-        ax.plot(t, np.asarray(d["slow_G"])[:, LAM].mean(1), lw=0.6, ls=":", color=ln.get_color())
+        ln, = ax.plot(t, np.asarray(d["slow_P"])[:, LAM].mean(1), lw=0.9, color=scol, label=f"seed {sd} ({n} DA)")
+        ax.plot(t, np.asarray(d["slow_G"])[:, LAM].mean(1), lw=0.6, ls="-.", color=ln.get_color())
     ax.set_xlabel("time after encoding (h)")
     ax.set_ylabel(f"{PA} cells, mean")
     ax.set_title("X4 with trigger: PRP pool P (solid) and trigger G (dotted)", fontsize=8)

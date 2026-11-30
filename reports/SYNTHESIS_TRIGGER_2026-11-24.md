@@ -89,12 +89,12 @@ readout at 8 h. Seeds 1–5.
 
 **Figure 14.** The synthesis trigger.
 
-- **(a)** Mean PRP pool P (warm colours) and trigger G (blue) in the Λ cells, seed 1, first 3 h. The red band is the
-  10-min DA release. Without the trigger (grey dashed), P stops rising when DA stops. With it, G stays high for
-  tens of minutes and P follows the 60-min curve (black).
+- **(a)** Mean PRP pool P (warm colours) and trigger G (grey) in the Λ cells, seed 1, first 3 h. The red band is the
+  10-min DA release. Without the trigger (light orange dash-dot), P stops rising when DA stops. With it, G stays high for
+  tens of minutes and P follows the 60-min curve (dark red).
 - **(b)** Mean 1 + T̃ + z inside Λ, mean of 5 seeds. The three curves with an hour of synthesis lie on top of each
   other. Grey bands are the replay epochs.
-- **(c)** W_k at 8 h per pattern; bars in the order of the legend, dots are seeds.
+- **(c)** W_k at 8 h per pattern; bars in the order of the legend, the PRP block white and hatched; dots are seeds.
 - **(d)** Replays of Λ, V, Λ∪V and Λ∪V∪I per epoch, summed over 5 seeds. Grey: chance, in the same line style.
 
 **Weights at 8 h** (mean of 5 seeds, range in brackets):
@@ -162,7 +162,7 @@ Analysis: `rda_trigger_stats.py` → `results/rda_trigger_stats.json`, Figure 15
   are seeds.
 - **(c)** X4 with the trigger: mean z of Λ over time, no DA (grey) and replay DA (red). Thin lines: replay DA events.
   Seeds 3–5 had no DA event, so their red curves lie on the grey ones.
-- **(d)** X4 with the trigger: PRP pool P (solid) and trigger G (dotted) of the Λ cells, per seed.
+- **(d)** X4 with the trigger: PRP pool P (solid) and trigger G (dash-dot) of the Λ cells, per seed.
 
 **Replay is the same as before.** Replay DA events happen at the same times as in the L&T runs: 3, 11, 0, 1 and 4 per
 seed in section 6; in X4 at 0.97 and 1.95 h (seed 1) and 0.68, 0.75, 1.70, 1.75, 3.33 and 6.28 h (seed 2), none in

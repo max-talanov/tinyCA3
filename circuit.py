@@ -80,8 +80,7 @@ MODULATOR_OF = {k: "+".join(m for m, b in MOD_PATTERN.items() if set(PATTERNS[b]
 MODULATOR_OF = {k: v for k, v in MODULATOR_OF.items() if v}
 MODULATED = tuple(k for k in PATTERN_ORDER if k in MODULATOR_OF)
 PROBES = dict(_L["probes"])                               # probe synapses (pre, post) recorded every 0.5 ms
-_COLS = ("#c0392b", "#2e6fd8", "#2e9e4f", "#7f7f7f", "#8e44ad", "#a0522d", "#d4a017")
-PCOL = dict(zip(PATTERN_ORDER, _COLS))
+PCOL = __import__("palette").pattern_colours(ROLE)   # colour code of palette.py: DA and 5-HT warm, others grey
 RESULTS = ROOT / "results" if LAYOUT == "v1" else ROOT / "results" / f"layout_{LAYOUT}"   # B7: results/layout_B7
 BASIC_DISJOINT = all(not (set(PATTERNS[a]) & set(PATTERNS[b])) for i, a in enumerate(BASIC) for b in BASIC[i + 1:])
 

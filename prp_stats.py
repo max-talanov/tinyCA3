@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import MODULATED, P6, PA, PAB, PB, PC, PCOL, PD, RESULTS, PATTERN_ORDER  # noqa: E402
+from palette import LS_PRP, WARM, bar as pbar  # noqa: E402
 from replay_stats import ALPHA, BURST, p_chance  # noqa: E402
 from stc_compare import load, pattern_weight  # noqa: E402
 
@@ -105,7 +106,7 @@ def main():
     ax = axes[0]
     tg = np.linspace(0.004, 8, 500)
     for k in (PA, PB, PC, PD):
-        for c, ls in (("control", "-"), ("PRP block", "--")):
+        for c, ls in (("control", "-"), ("PRP block", LS_PRP)):
             ws = np.array([w_at(runs[c][sd], k, tg) for sd in SEEDS])
             ax.plot(tg, ws.mean(0), color=PCOL[k], ls=ls, lw=1.2 if c == "control" else 1.4,
                     label=f"{k}" if c == "control" else None)
@@ -116,7 +117,7 @@ def main():
     ax.axhline(TOL, color="k", lw=0.6, ls=":")
     ax.text(8, TOL, "w0 + 10%", ha="right", va="bottom", fontsize=6.5)
     ax.plot([], [], "k-", lw=1.2, label="control")
-    ax.plot([], [], "k--", lw=1.4, label="PRP block")
+    ax.plot([], [], color="k", ls=LS_PRP, lw=1.4, label="PRP block")
     ax.set_xlabel("time (h)")
     ax.set_ylabel("mean 1 + T̃ + z inside the pattern")
     ax.set_title("pattern weight, 5 seeds (band: range, PRP block)", fontsize=8)
@@ -124,10 +125,10 @@ def main():
 
     ax = axes[1]
     x = np.arange(len(PATTERN_ORDER))
-    for j, (c, hatch) in enumerate((("control", None), ("PRP block", "///"))):
+    for j, c in enumerate(("control", "PRP block")):
         vals = np.array([[out[c]["W_8h"][k]["per_seed"][i] for k in PATTERN_ORDER] for i in range(len(SEEDS))])
-        ax.bar(x + (j - 0.5) * 0.38, vals.mean(0) - 1, 0.38, bottom=1, color=[PCOL[k] for k in PATTERN_ORDER],
-               alpha=1 if c == "control" else 0.45, hatch=hatch, edgecolor="k", lw=0.4, label=c)
+        pbar(ax, x + (j - 0.5) * 0.38, vals.mean(0) - 1, 0.38, [PCOL[k] for k in PATTERN_ORDER],
+             prp_block=c == "PRP block", bottom=1, label=c)
         for i in range(len(SEEDS)):
             ax.plot(x + (j - 0.5) * 0.38 + (i - 2) * 0.05, vals[i], "k.", ms=2.5)
     ax.axhline(TOL, color="k", lw=0.6, ls=":")
@@ -138,10 +139,10 @@ def main():
     ax.legend(frameon=False, fontsize=6.5)
 
     ax = axes[2]
-    for c, mk, ls in (("control", "o", "-"), ("PRP block", "s", "--")):
+    for c, mk, ls in (("control", "o", "-"), ("PRP block", "s", LS_PRP)):
         cap = [sum(out[c]["replays_per_epoch"][k][e] for k in MODULATED) for e in range(4)]
         chn = [sum(out[c]["chance_per_epoch"][k][e] for k in MODULATED) for e in range(4)]
-        ax.plot(range(4), cap, marker=mk, ls=ls, color="#8e44ad", label=f"{c}: observed")
+        ax.plot(range(4), cap, marker=mk, ls=ls, color=WARM, label=f"{c}: observed")
         ax.plot(range(4), chn, marker=mk, ls=ls, color="#bbbbbb", mfc="white", label=f"{c}: chance")
     ax.set_xticks(range(4), [f"{e:g}–{e + 0.5:g} h" for e in EPOCHS_H])
     ax.set_ylabel(f"replays of {', '.join(MODULATED)}\n(sum over 5 seeds × 20 events)")

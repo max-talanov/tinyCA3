@@ -94,22 +94,22 @@ same `advance_slow` as the run.
 
 ![Four panels: per-spike weight of a Λ synapse in its first encoding with and without STC; the whole encoding block; one log time axis from 0.2 s to 8 h; mean pattern weight over 8 h for five seeds.](../results/fig_cmp_10_stp_stc.png)
 
-**Figure 10.** The weight of P1 synapses with STC (red) and without STC (grey).
+**Figure 10.** The weight of P1 synapses with STC (warm) and without STC (blue).
 
 - **(a) One encoding, per spike.** Λ synapse ex_22 → ex_24 during the first Λ encoding: three bursts of 100 ms at
-  100 Hz, 400 ms apart. Dots are spikes (W / w0). The dashed line is the STC factor 1 + T̃ + z.
+  100 Hz, 400 ms apart. Dots are spikes (W / w0). The dark red step line is the STC factor 1 + T̃ + z.
 - **(b) The encoding block, 0–14.1 s.**
   - Shading: the windows of the six encodings.
   - Dots: spikes of the Λ synapse.
   - Lines: STC factors of the Λ and I probes, and the flat factor without STC.
 - **(c) One log time axis, 0.2 s to 8 h.**
   - Dots: every spike of the Λ synapse, in encoding and in replay. Replay spikes include the replay-state scale of 2.5.
-  - Red line: the STC factor of the Λ synapse. Green dash-dot: the STC factor of the I synapse ex_23 → ex_33.
+  - Red line: the STC factor of the Λ synapse. Dark grey dash-dot: the STC factor of the I synapse ex_23 → ex_33.
   - Inset: the same two STC factors on a linear axis in hours. Both start near 1.4. The Λ synapse is captured under DA
     and keeps 1.30 at 8 h. The I synapse gets no PRPs, so its tag decays to 1.00 by about 6 h.
   - Grey bands: the four replay epochs.
 - **(d) Pattern means over 8 h.** Mean 1 + T̃ + z of the synapses inside Λ, V, I and O, over 5 seeds (line: mean,
-  band: range across seeds). The dashed lines are the five runs without STC.
+  band: range across seeds). The blue lines are the five runs without STC.
   - Λ and V lie on top of each other.
   - The pink bar marks the hour of DA and 5-HT.
 
@@ -168,10 +168,10 @@ burst.
 **Figure 11.** Replay with and without STC, 5 seeds × 80 events.
 
 - **(a) Weights at each event.** Mean 1 + T̃ + z inside Λ, V, I and O at the start of each replay event (line: mean of
-  5 seeds, band: range). The dashed line is every pattern without STC. Vertical lines separate the four epochs.
+  5 seeds, band: range). The blue line is every pattern without STC. Vertical lines separate the four epochs.
   Weights of the replay state are these values × 2.5.
 - **(b) Replay content.** Events per 8-h run read out as a replay of each pattern (≥ 80% of its cells spike).
-  Coloured bars: with STC. Grey bars: without STC. Hatched bars: the chance count of the with-STC events, from the
+  Coloured bars: with STC. Blue bars: without STC. Light grey bars: the chance count of the with-STC events, from the
   hypergeometric null of report section 5. Dots are seeds.
 - **(c) Event size.** PYR active per event, pooled over seeds, with and without STC.
 

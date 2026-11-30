@@ -21,7 +21,7 @@ from circuit import IDX, PA, PATTERN_ORDER, RESULTS, PATTERNS  # noqa: E402
 RES = RESULTS
 SEEDS = (1, 2, 3, 4, 5)
 COND = {"no DA": "_noencda", "replay DA": "_noencda_rda10", "encoding DA": ""}
-CCOL = {"no DA": "#7f7f7f", "replay DA": "#c0392b", "encoding DA": "#e9a3a3"}
+CCOL = {"no DA": "#7f7f7f", "replay DA": "#b2182b", "encoding DA": "#f4a582"}   # palette.py: DA warm, none grey
 
 
 def load(seed, suffix):

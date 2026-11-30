@@ -10,10 +10,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from circuit import ROOT  # noqa: E402
+from palette import DA, HT, LS_PRP  # noqa: E402
 
 RES = ROOT / "results" / "layout_B"
-COND = {"10 min + trigger": "-", "PRP block": "--"}
-MOD = {"X": ("DA → X cells", "#2e6fd8", 2.6, 5), "+": ("5-HT → + cells", "#e67e22", 1.4, 3)}
+COND = {"10 min + trigger": "-", "PRP block": LS_PRP}
+MOD = {"X": ("DA → X cells", DA, 2.6, 5), "+": ("5-HT → + cells", HT, 1.4, 3)}
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
 
 
