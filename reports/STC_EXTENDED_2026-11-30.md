@@ -25,6 +25,14 @@ Replay comes in four epochs (0.5, 1.5, 3 and 6 h after encoding), each of 20 eve
 - **Seeds 1–5** give the weights at 8 h. The no-STC runs for this report are new; the others are from the
   2026-11-27 reports.
 
+**Colour code in all figures:**
+- **Warm:** DA, 5-HT and their combinations. Red is the DA-gated classes X and +→X, orange and yellow the
+  5-HT-gated classes + and X→+.
+- **Grey:** the unmodulated classes = and ‖.
+- **Cold (blue):** everything from the no-STC run, including its rasters and potentials.
+- **Dashed:** the PRP block (lines). Bars are white, hatched and have a dashed edge.
+- **Dotted:** STC without replay (lines). Bars are light orange.
+
 The figures and numbers come from `report_1130_figs.py`. They are saved in `results/layout_B/report_2026-11-30/`,
 with all numbers in `numbers.json`.
 
@@ -170,7 +178,7 @@ are drawn as joins, and the hours between epochs are cut.
   - Each step down in an event is small next to the capture between events.
   - After about 1.7 h the tags have fallen below the capture threshold (|T̃| < 0.2), z stops growing, and each event
     then lowers W for good. In epochs 3 and 4, W falls in steps from 1.60 to 1.49.
-- **Without STC (dotted at 1.00), replay changes nothing.** There is no plasticity to change.
+- **Without STC (blue line at 1.00), replay changes nothing.** There is no plasticity to change.
 - **PRP block.** The tags decay unopposed, and the modulated classes fall from 1.49 to 1.01 over the four epochs.
   Replay depresses them less than with STC (X: −0.039 against −0.058 in epoch 1). The likely reason is that the
   weaker weights give fewer second spikes.

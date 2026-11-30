@@ -24,7 +24,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from circuit import CELL_IDS, PATTERNS, PCOL, ROOT  # noqa: E402
+from circuit import CELL_IDS, PATTERNS, ROOT  # noqa: E402
 from class_stats import SEEDS, load  # noqa: E402
 
 OUT = ROOT / "results" / "layout_B" / "report_2026-11-30"
@@ -32,21 +32,30 @@ TR = {"STC": "_mod10_gate30_trace", "no STC": "_mod10_gate30_nostc_trace",
       "PRP block": "_mod10_gate30_prpblock_trace", "no replay": "_mod10_gate30_norep_trace"}
 LIGHT = {"STC": "_mod10_gate30", "no STC": "_mod10_gate30_nostc", "PRP block": "_mod10_gate30_prpblock",
          "no replay": "_mod10_gate30_norep"}
-CCOND = {"STC": "#1f4e79", "no STC": "#999999", "PRP block": "#c0392b", "no replay": "#7d3c98"}
+# Colour code: DA, 5-HT and their combinations warm; unmodulated classes and cells neutral grey; no STC cold;
+# PRP block dashed (lines) or hatched with a dashed edge (bars); no replay dotted (lines) or light warm (bars).
+WARM = "#d7301f"
+COLD = "#2c7fb8"
+CCOND = {"STC": WARM, "no STC": COLD, "PRP block": WARM, "no replay": "#fdae6b"}
+LSCOND = {"STC": "-", "no STC": "-", "PRP block": (0, (4, 2)), "no replay": (0, (1, 1.5))}
 CLASSES = ("X", "+→X", "+", "X→+", "=", "‖", "=→‖", "‖→=", "none")
 LAB = {"X": "X (DA)", "+→X": "+→X (DA)", "+": "+ (5-HT)", "X→+": "X→+ (5-HT)", "=": "= (none)", "‖": "‖ (none)",
        "=→‖": "=→‖ (none)", "‖→=": "‖→= (none)", "none": "never co-presented"}
 MAIN = ("X", "+", "X→+", "+→X", "=", "‖")
-CCOL = {"X": PCOL["X"], "+": PCOL["+"], "X→+": "#e67e22", "+→X": "#16a085", "=": "#27ae60", "‖": "#7f7f7f",
-        "=→‖": "#a9cf9a", "‖→=": "#bbbbbb", "none": "#dddddd"}
+CCOL = {"X": "#b2182b", "+→X": "#f4511e", "+": "#e08214", "X→+": "#f6c141", "=": "#4d4d4d", "‖": "#9a9a9a",
+        "=→‖": "#bdbdbd", "‖→=": "#d4d4d4", "none": "#e0e0e0"}
+PATCOL = {"X": "#b2182b", "+": "#e08214", "=": "#4d4d4d", "‖": "#9a9a9a", "X∪+": "#8c2d04", "=∪‖": "#252525"}
 EPOCHS_H = (0.5, 1.5, 3.0, 6.0)
 EPOCH_LEN_H = 19 * 90 / 3600.0
 N_EV = 20
 SWR = 200.0                     # ms in an event at which the trigger cells fire
 WIN = (190.0, 290.0)            # event window shown in rasters (ms)
 GROUPS = [("PYR", g) for g in ("X", "+", "=", "‖")] + [("BC", None), ("EC", None), ("DG", None), ("SWT", None)]
-GCOL = {"PYR X": PCOL["X"], "PYR +": PCOL["+"], "PYR =": PCOL["="], "PYR ‖": PCOL["‖"], "BC": "#7b4a12",
-        "EC": "#d4a017", "DG": "#16a085", "SWT": "#8e44ad"}
+GCOL = {"PYR X": "#b2182b", "PYR +": "#e08214", "PYR =": "#4d4d4d", "PYR ‖": "#9a9a9a", "BC": "#7b4a12",
+        "EC": "#b8860b", "DG": "#6b6b3a", "SWT": "#8e44ad"}
+GCOL_COLD = {"PYR X": "#08306b", "PYR +": "#1f78b4", "PYR =": "#41b6c4", "PYR ‖": "#7fcdbb", "BC": "#253494",
+             "EC": "#5e81ac", "DG": "#2c7f7f", "SWT": "#6a51a3"}
+GPAL = {"STC": GCOL, "no STC": GCOL_COLD}
 GDESC = {"PYR X": "pyramidal, X (DA)", "PYR +": "pyramidal, + (5-HT)", "PYR =": "pyramidal, =",
          "PYR ‖": "pyramidal, ‖", "BC": "basket cells", "EC": "EC input", "DG": "DG / mossy fibres",
          "SWT": "SWR trigger"}
@@ -83,7 +92,7 @@ def shade_epochs(ax, t0=0.0, t1=8.0):
             ax.axvspan(e, e + EPOCH_LEN_H, color="#f2e6c9", lw=0, zorder=0)
 
 
-def raster(ax, blocks, ms_scale=1.0, label=True):
+def raster(ax, blocks, ms_scale=1.0, label=True, pal=None):
     """blocks: list of (offset, spikes dict, t0, t1); spikes at offset + (t - t0) * ms_scale."""
     y, ticks = 0, []
     for typ, grp in GROUPS:
@@ -95,7 +104,7 @@ def raster(ax, blocks, ms_scale=1.0, label=True):
                 st = st[(st >= t0) & (st <= t1)]
                 xs.append(off + (st - t0) * ms_scale)
             xs = np.concatenate(xs) if xs else np.array([])
-            ax.plot(xs, np.full(xs.size, y + i), "|", ms=2.0, mew=0.6, color=GCOL[gname(typ, grp)])
+            ax.plot(xs, np.full(xs.size, y + i), "|", ms=2.0, mew=0.6, color=(pal or GCOL)[gname(typ, grp)])
         ticks.append((y + len(keys) / 2, f"{gname(typ, grp)} ({len(keys)})"))
         y += len(keys) + 2
     if label:
@@ -104,6 +113,14 @@ def raster(ax, blocks, ms_scale=1.0, label=True):
         ax.set_yticks([])
     ax.set_ylim(-1, y)
     ax.invert_yaxis()
+
+
+def cbar(ax, x, h, w, cond, label=None, color=None):
+    """bar in the colour code: PRP block hatched with a dashed edge, others filled."""
+    c = color or CCOND[cond]
+    if cond == "PRP block":
+        return ax.bar(x, h, w, facecolor="white", edgecolor=c, hatch="////", lw=0.9, ls="--", label=label)
+    return ax.bar(x, h, w, color=c, label=label)
 
 
 def group_counts(spikes, t0, t1):
@@ -141,8 +158,8 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
         ax = fig.add_subplot(gs[r, 0])
         raster(ax, [(0.0, e["spikes"], 0, e["t_enc_ms"])], 1 / 1000)
         for k, ton in e["enc_on"].items():
-            ax.axvline(ton / 1000, color=PCOL.get(k, "0.4"), lw=0.6, alpha=0.5)
-            ax.text(ton / 1000, -1.5, k, color=PCOL.get(k, "0.4"), fontsize=7)
+            ax.axvline(ton / 1000, color=PATCOL[k], lw=0.6, alpha=0.5)
+            ax.text(ton / 1000, -1.5, k, color=PATCOL[k], fontsize=7)
         ax.set_xlabel("time from the start of encoding (s)")
         ax.set_title(f"({next(panel)}) encoding, STC run: every cell, grouped by type and pattern (each pattern "
                      "presented 3 × 100 ms)", fontsize=8)
@@ -163,7 +180,7 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
         evs = epoch_events(D[cond], ep)
         L = WIN[1] - WIN[0]
         ax = fig.add_subplot(gs[r, 0])
-        raster(ax, [(i * (L + 15), ev["spikes"], *WIN) for i, ev in enumerate(evs)])
+        raster(ax, [(i * (L + 15), ev["spikes"], *WIN) for i, ev in enumerate(evs)], pal=GPAL[cond])
         for i, ev in enumerate(evs):
             x0 = i * (L + 15)
             ax.axvspan(x0, x0 + L, color="#f6f6f6", lw=0, zorder=0)
@@ -174,20 +191,20 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
         ax.set_xlabel(f"event in epoch {ep + 1} (each {WIN[0]:g}-{WIN[1]:g} ms of the 450-ms event; trigger at "
                       f"{SWR:g} ms); purple: pattern replayed")
         h0 = evs[0]["t_s"] / 3600
-        ax.set_title(f"({next(panel)}) replay epoch {ep + 1} ({h0:.1f}-{h0 + EPOCH_LEN_H:.1f} h), {cond} run",
+        ax.set_title(f"({next(panel)}) replay epoch {ep + 1} ({h0:.1f}-{h0 + EPOCH_LEN_H:.1f} h), {cond} run"
+                     f"{' (cold colours)' if cond == 'no STC' else ''}",
                      fontsize=8)
         ax = fig.add_subplot(gs[r, 1])
         t = np.asarray(evs[0]["t"], float)
         for typ, grp in GROUPS[:5]:
             g = gname(typ, grp)
             v = np.mean([mean_v(evs, k) for k in group_keys(typ, grp)], 0)
-            ax.plot(t[:len(v)], v, lw=0.8, color=GCOL[g], label=g)
+            ax.plot(t[:len(v)], v, lw=0.8, color=GPAL[cond][g], label=g)
         ax.set_xlim(*WIN)
         ax.set_xlabel("ms in event")
         ax.set_ylabel("group mean V (mV)")
         ax.set_title(f"({next(panel)}) mean V over the 20 events, {cond}", fontsize=8)
-        if cond == "STC":
-            ax.legend(frameon=False, fontsize=5.5)
+        ax.legend(frameon=False, fontsize=5.5)
         r += 1
     # group counts per condition
     ax = fig.add_subplot(gs[r, :])
@@ -204,8 +221,8 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
                            for g, a, b in zip(gl, m, f)}
         nums[tag][cond]["n_replayed"] = int(sum(bool(ev["replayed"]) for ev in evs))
         nums[tag][cond]["mean_active_pyr"] = round(float(np.mean([ev["n_active"] for ev in evs])), 2)
-        ax.bar(x + (j - 1) * wbar, m, wbar, color=CCOND[cond],
-               label=f"{cond}: {nums[tag][cond]['n_replayed']} of 20 events replay a pattern, "
+        cbar(ax, x + (j - 1) * wbar, m, wbar * 0.92, cond,
+             label=f"{cond}: {nums[tag][cond]['n_replayed']} of 20 events replay a pattern, "
                      f"{nums[tag][cond]['mean_active_pyr']:.1f} of 25 PYR active")
     ax.set_xticks(x, [f"{g}\n{GDESC[g]}" for g in gl], fontsize=6)
     ax.set_ylabel("spikes per cell per event")
@@ -223,36 +240,36 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
 def fig_before_replay(D, nums):
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.9), gridspec_kw=dict(width_ratios=[1.3, 1.1, 1]))
     ax = axes[0]
-    for cond, ls in (("STC", "-"), ("no STC", (0, (1, 1)))):
+    for cond in ("STC", "no STC"):
         d = D[cond]
         e = d["enc"]
         tt = np.arange(e["Tt_trace"].shape[1]) * 5.0 / 1000.0
         for k in MAIN:
-            ax.plot(tt, e["Tt_trace"][d["masks"]["syn:" + k]].mean(0) + 1, color=CCOL[k], ls=ls, lw=1.2,
-                    label=LAB[k] if cond == "STC" else None)
+            ax.plot(tt, e["Tt_trace"][d["masks"]["syn:" + k]].mean(0) + 1, color=CCOL[k] if cond == "STC" else COLD,
+                    lw=1.2, label=LAB[k] if cond == "STC" else ("no STC, all classes" if k == "X" else None))
     e = D["STC"]["enc"]
     for k, ton in e["enc_on"].items():
-        ax.axvline(ton / 1000, color=PCOL.get(k, "0.4"), lw=0.6, alpha=0.6)
-        ax.text(ton / 1000, 1.74, k, color=PCOL.get(k, "0.4"), fontsize=7)
+        ax.axvline(ton / 1000, color=PATCOL[k], lw=0.6, alpha=0.6)
+        ax.text(ton / 1000, 1.74, k, color=PATCOL[k], fontsize=7)
     ax.set_xlabel("time from the start of encoding (s)")
     ax.set_ylabel("W = 1 + T̃ (z = 0 during encoding)")
-    ax.set_title("(a) encoding: tags set in every presentation\n(solid STC, dotted no STC)", fontsize=8)
+    ax.set_title("(a) encoding: tags set in every presentation\n(warm: STC by class, cold: no STC)", fontsize=8)
     ax.set_ylim(0.6, 1.8)
     ax.legend(frameon=False, fontsize=5.5, ncol=2, loc="lower left")
     ax = axes[1]
-    for cond, ls, lw in (("STC", "-", 1.4), ("no STC", (0, (1, 1)), 1.0)):
+    for cond in ("STC", "no STC"):
         for k in MAIN:
             t, w = W_series(D[cond], k)
             s = t <= 0.5
-            ax.plot(t[s] * 60, w[s], color=CCOL[k], ls=ls, lw=lw)
+            ax.plot(t[s] * 60, w[s], color=CCOL[k] if cond == "STC" else COLD, lw=1.4)
     for p in D["STC"]["pulses"]:
         ax.axvspan(p["t_on_s"] / 60, (p["t_on_s"] + p["dur_s"]) / 60, ymin=0.03 if p["source"] == "DA" else 0.0,
                    ymax=0.06 if p["source"] == "DA" else 0.03,
-                   color="#c0392b" if p["source"] == "DA" else "#2e6fd8", lw=0)
+                   color=CCOL["X"] if p["source"] == "DA" else CCOL["+"], lw=0)
     ax.set_xlabel("minutes from encoding (first replay at 30 min)")
     ax.set_ylabel("W = 1 + T̃ + z")
     ax.set_ylim(0.95, 1.75)
-    ax.set_title("(b) offline, before the first replay\n(solid STC, dotted no STC; bottom bars: DA red, 5-HT blue)",
+    ax.set_title("(b) offline, before the first replay\n(warm: STC, cold: no STC; bottom bars: DA red, 5-HT orange)",
                  fontsize=8)
     ax = axes[2]
     for k in MAIN:
@@ -260,11 +277,11 @@ def fig_before_replay(D, nums):
         _, z = comp_series(D["STC"], k, "z")
         s = t <= 0.5
         ax.plot(t[s] * 60, Tt[s], color=CCOL[k], ls="-", lw=1.1)
-        ax.plot(t[s] * 60, z[s], color=CCOL[k], ls="--", lw=1.1)
+        ax.plot(t[s] * 60, z[s], color=CCOL[k], lw=2.6, alpha=0.4)
     ax.axhline(0, color="0.7", lw=0.5)
     ax.set_xlabel("minutes from encoding")
     ax.set_ylabel("class mean")
-    ax.set_title("(c) STC: tag T̃ (solid) turns into captured z (dashed)", fontsize=8)
+    ax.set_title("(c) STC: tag T̃ (thin) turns into captured z (thick)", fontsize=8)
     fig.tight_layout()
     fig.savefig(OUT / "fig_W1_before_replay.png", dpi=160)
     plt.close(fig)
@@ -279,16 +296,18 @@ def fig_during_replay(D, nums):
     fig, axes = plt.subplots(2, 1, figsize=(11.5, 6.8), gridspec_kw=dict(height_ratios=[1.6, 1]))
     ax = axes[0]
     nev = len(D["STC"]["events"])
-    for cond, ls in (("STC", "-"), ("no STC", (0, (1, 1))), ("PRP block", "--")):
+    for cond in ("STC", "no STC", "PRP block"):
         d = D[cond]
-        for k in MAIN:
+        ls = LSCOND[cond]
+        for k in (MAIN if cond != "no STC" else MAIN[:1]):
             m = d["masks"]["syn:" + k]
             y = []
             for e in d["events"]:
                 y += [e["W_before"][m].mean(), e["W_after"][m].mean()]
             x = np.repeat(np.arange(nev), 2) + np.tile([0.0, 0.8], nev)
-            ax.plot(x + np.repeat(np.arange(nev) // N_EV, 2) * 3, y, color=CCOL[k], ls=ls,
-                    lw=1.2 if cond == "STC" else 0.9, label=f"{LAB[k]}" if cond == "STC" else None)
+            ax.plot(x + np.repeat(np.arange(nev) // N_EV, 2) * 3, y, color=CCOL[k] if cond != "no STC" else COLD,
+                    ls=ls, lw=1.2 if cond != "PRP block" else 1.0,
+                    label=LAB[k] if cond == "STC" else ("no STC, all classes" if cond == "no STC" else None))
     for ep in range(4):
         x0 = ep * (N_EV + 3)
         h0 = EPOCHS_H[ep]
@@ -298,21 +317,20 @@ def fig_during_replay(D, nums):
     ax.set_xlabel("event number within each epoch (gaps of 90 s between events and hours between epochs are cut)")
     ax.set_ylabel("W = 1 + T̃ + z")
     ax.set_ylim(0.6, 1.85)
-    ax.set_title("(a) W of each class before and after every replay event: STC (solid), PRP block (dashed), "
-                 "no STC (dotted)", fontsize=8)
-    ax.legend(frameon=False, fontsize=6, ncol=6, loc="lower center")
+    ax.set_title("(a) W of each class before and after every replay event: STC (warm, solid), PRP block (warm, "
+                 "dashed), no STC (cold)", fontsize=8)
+    ax.legend(frameon=False, fontsize=6, ncol=7, loc="lower center")
     ax = axes[1]
     nums["replay_dW_x1e3"] = {}
     wbar = 0.065
     for j, k in enumerate(MAIN):
-        for cond, hatch, sh in (("STC", None, -0.5), ("PRP block", "///", 0.5)):
+        for cond, sh in (("STC", -0.5), ("PRP block", 0.5)):
             d = D[cond]
             m = d["masks"]["syn:" + k]
             s = [sum(float(np.mean(e["W_after"][m] - e["W_before"][m])) for e in epoch_events(d, ep)) for ep in range(4)]
             nums["replay_dW_x1e3"].setdefault(cond, {})[k] = [round(x * 1000, 3) for x in s]
-            ax.bar(np.arange(4) + (j - 2.5) * 2 * wbar + sh * wbar, np.array(s) * 1000, wbar * 0.95, color=CCOL[k],
-                   hatch=hatch, edgecolor="w" if hatch else None, lw=0,
-                   label=f"{LAB[k]}" if cond == "STC" else None)
+            cbar(ax, np.arange(4) + (j - 2.5) * 2 * wbar + sh * wbar, np.array(s) * 1000, wbar * 0.95, cond,
+                 label=LAB[k] if cond == "STC" else None, color=CCOL[k])
     d = D["no STC"]
     nums["replay_dW_x1e3"]["no STC"] = {k: [round(sum(float(np.mean(e["W_after"][d["masks"]["syn:" + k]] -
                                                                      e["W_before"][d["masks"]["syn:" + k]]))
@@ -321,7 +339,7 @@ def fig_during_replay(D, nums):
     ax.axhline(0, color="0.5", lw=0.6)
     ax.set_xticks(range(4), [f"epoch {i + 1} ({h:g} h)" for i, h in enumerate(EPOCHS_H)])
     ax.set_ylabel("Σ ΔW in the 20 events (× 10⁻³)")
-    ax.set_title("(b) total change of W by replay in each epoch, class mean: STC (plain), PRP block (hatched); "
+    ax.set_title("(b) total change of W by replay in each epoch, class mean: STC (filled), PRP block (dashed, hatched); "
                  "no STC is 0", fontsize=8)
     ax.legend(frameon=False, fontsize=6, ncol=3)
     fig.tight_layout()
@@ -345,13 +363,15 @@ def fig_whole(D, nums):
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.2), gridspec_kw=dict(width_ratios=[1.7, 1]))
     ax = axes[0]
     shade_epochs(ax)
-    for cond, ls, lw in (("STC", "-", 1.4), ("no replay", (0, (3, 1)), 0.9), ("no STC", (0, (1, 1)), 1.0)):
-        for k in MAIN:
+    for cond, lw in (("STC", 1.4), ("no replay", 1.0), ("PRP block", 1.0), ("no STC", 1.4)):
+        for k in (MAIN if cond != "no STC" else MAIN[:1]):
             t, w = W_series(D[cond], k)
-            ax.plot(t, w, color=CCOL[k], ls=ls, lw=lw, label=LAB[k] if cond == "STC" else None)
+            ax.plot(t, w, color=CCOL[k] if cond != "no STC" else COLD, ls=LSCOND[cond], lw=lw,
+                    label=LAB[k] if cond == "STC" else ("no STC, all classes" if cond == "no STC" else None))
     ax.set_xlabel("time from encoding (h); shaded: replay epochs")
     ax.set_ylabel("W = 1 + T̃ + z")
-    ax.set_title("(a) seed 1, whole run: STC (solid), STC without replay (dashed), no STC (dotted)", fontsize=8)
+    ax.set_title("(a) seed 1, whole run: STC (warm, solid), no replay (warm, dotted), PRP block (warm, dashed), "
+                 "no STC (cold)", fontsize=8)
     ax.legend(frameon=False, fontsize=6, ncol=2)
     ax = axes[1]
     conds = ("STC", "no replay", "PRP block", "no STC")
@@ -362,7 +382,7 @@ def fig_whole(D, nums):
         vals = [light_W8(cond, k) for k in MAIN]
         nums["W8_5seeds"][cond] = {k: dict(mean=round(float(v.mean()), 4), sd=round(float(v.std()), 4), n=int(v.size))
                                    for k, v in zip(MAIN, vals)}
-        ax.bar(x + (j - 1.5) * wbar, [v.mean() for v in vals], wbar * 0.92, color=CCOND[cond], label=cond)
+        cbar(ax, x + (j - 1.5) * wbar, [v.mean() for v in vals], wbar * 0.92, cond, label=cond)
         for i, v in enumerate(vals):
             ax.plot(np.full(v.size, x[i] + (j - 1.5) * wbar), v, ".", ms=2.5, color="k")
     ax.axhline(1, color="0.5", lw=0.6)
@@ -383,7 +403,8 @@ def fig_prp(D, nums):
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 7.2))
     for ax, k_set, ttl in ((axes[0, 0], ("X", "+→X"), "DA-gated"), (axes[0, 1], ("+", "X→+"), "5-HT-gated")):
         shade_epochs(ax)
-        for cond, ls in (("STC", "-"), ("PRP block", "--")):
+        for cond in ("STC", "PRP block"):
+            ls = LSCOND[cond]
             for k in k_set:
                 t, Tt = comp_series(D[cond], k, "Tt")
                 _, z = comp_series(D[cond], k, "z")
@@ -404,7 +425,7 @@ def fig_prp(D, nums):
     wbar = 0.38
     for j, cond in enumerate(("STC", "PRP block")):
         vals = [light_W8(cond, k) for k in MAIN]
-        ax.bar(x + (j - 0.5) * wbar, [v.mean() - 1 for v in vals], wbar * 0.92, color=CCOND[cond], label=cond)
+        cbar(ax, x + (j - 0.5) * wbar, [v.mean() - 1 for v in vals], wbar * 0.92, cond, label=cond)
         for i, v in enumerate(vals):
             ax.plot(np.full(v.size, x[i] + (j - 0.5) * wbar), v - 1, ".", ms=2.5, color="k")
     ax.axhline(0, color="0.5", lw=0.6)
@@ -415,7 +436,8 @@ def fig_prp(D, nums):
     ax = axes[1, 1]
     for cond in ("STC", "PRP block", "no STC"):
         na = [e["n_active"] for e in D[cond]["events"]]
-        ax.plot(np.arange(1, len(na) + 1), na, ".-", ms=3, lw=0.6, color=CCOND[cond], label=cond)
+        ax.plot(np.arange(1, len(na) + 1), na, marker=".", ls=LSCOND[cond], ms=3, lw=0.8, color=CCOND[cond],
+                label=cond)
     for ep in range(1, 4):
         ax.axvline(ep * N_EV + 0.5, color="0.8", lw=0.6)
     ax.set_xlabel("replay event (20 per epoch at 0.5, 1.5, 3, 6 h)")
