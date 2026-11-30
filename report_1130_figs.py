@@ -1,4 +1,4 @@
-"""Figures of docs/STC_EXTENDED_2026-11-30.md: network activity, weight dynamics with and without synaptic tagging, and
+"""Figures of reports/STC_EXTENDED_2026-11-30.md: network activity, weight dynamics with and without synaptic tagging, and
 the influence of tagging with and without the PRP block (layout B, 10 min modulators + synthesis trigger, seed 1 traces
 and 5-seed light runs).
 

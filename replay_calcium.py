@@ -1,6 +1,6 @@
 """Why replay only depresses: the calcium of the tag rule (neuron/TMExp2SynNMDA_STC.mod) in replay events and in
 encoding, reconstructed from the recorded spikes of the seed-1 trace run (run_pilot.py --trace), for
-docs/REPLAY_DEPRESSION_2026-11-27.md.
+reports/REPLAY_DEPRESSION_2026-11-27.md.
 
 Rule: c jumps c_pre (1.0, CircuitParams) at a presynaptic spike after d_rc + tc_delay (1.5 + 18.8 ms) and c_post
 (0.2758) at a postsynaptic spike, decays with tau_c = 48.8 ms. dTt/dt contains +gamma_p (Tt_max - Tt) H(c - theta_p)

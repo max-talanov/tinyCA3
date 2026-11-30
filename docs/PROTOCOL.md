@@ -3,7 +3,7 @@
 This document describes the protocol `run_pilot.py` runs. The timings come from the code (`run_pilot.py`,
 `circuit.py`, `stc.py`), and Figure P1 is drawn from the same constants by `make_protocol_fig.py`. The circuit is
 described in [ca3_basic_circuit_architecture.md](ca3_basic_circuit_architecture.md). The results are in
-[RESULTS_2026-11-17.md](RESULTS_2026-11-17.md).
+[RESULTS_2026-11-17.md](../reports/RESULTS_2026-11-17.md).
 
 **Pattern layout (2026-11-26).** The default is now layout B, the patterns of the corrected figure: X (DA), + (5-HT),
 =, ‖, X∪+ and =∪‖ ([architecture doc](ca3_basic_circuit_architecture.md), Table 3). The protocol is the same in both
@@ -75,7 +75,7 @@ The modulator is a rectangular pulse of amplitude 1 and duration D_M on the cell
     and τ_G = 30 min. The PRP threshold is θ_pro = θ0 / (G + 0.001), so synthesis outlasts the release, ending
     about 68 min after onset.
   - This reproduces the 60-min results: z of Λ at 8 h 0.243 against 0.242, and 398 of 400 replay events identical
-    ([SYNTHESIS_TRIGGER_2026-11-24.md](SYNTHESIS_TRIGGER_2026-11-24.md)).
+    ([SYNTHESIS_TRIGGER_2026-11-24.md](../reports/SYNTHESIS_TRIGGER_2026-11-24.md)).
 - **L&T form (code default, report of 2026-11-17 sections 3–8):** D_M = 60 min, θ_pro follows M directly. The
   60 min is in effect the synthesis window.
 - **Without the trigger, a short release does not consolidate.** P builds with τ_P = 60 min only while M is on, so it

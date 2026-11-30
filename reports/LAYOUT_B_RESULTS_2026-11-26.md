@@ -1,7 +1,7 @@
 # Layout B: clean controls for synaptic tagging and capture (report of 2026-11-26)
 
-Follow-up to [the architecture update plan](architecture_update_plan_2026-11-26.md). The circuit is described in
-[ca3_basic_circuit_architecture.md](ca3_basic_circuit_architecture.md) and the protocol in [PROTOCOL.md](PROTOCOL.md).
+Follow-up to [the architecture update plan](../docs/architecture_update_plan_2026-11-26.md). The circuit is described in
+[ca3_basic_circuit_architecture.md](../docs/ca3_basic_circuit_architecture.md) and the protocol in [PROTOCOL.md](../docs/PROTOCOL.md).
 All runs use the bio-plausible protocol (DA and 5-HT released for 10 min, with the synthesis trigger, τ_G = 30 min),
 5 seeds, 8 h each.
 

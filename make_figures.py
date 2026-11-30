@@ -1,6 +1,6 @@
 """Figures of the pilot run (results/pilot.npz, results/pilot_events.pkl) -> results/fig_pilot_*.png.
 
-Numbering continues docs/RESULTS_2026-11-17.md (Figure 1 is the T1 f-I curve):
+Numbering continues reports/RESULTS_2026-11-17.md (Figure 1 is the T1 f-I curve):
   Figure 2  encoding block: patterns and modulators, spikes and population potentials by cell type, tags
   Figure 3  replay events: four SWR events at close range
   Figure 4  the 8-h dynamics: DA/5-HT, SWR events and replays; tags, captured weights, total weights, PRP pools

@@ -1,4 +1,4 @@
-"""Figures E1-E6 of docs/DA_5HT_REPLAY_EXTENDED_2026-11-27.md: weight dynamics of the DA- and 5-HT-gated synapse classes
+"""Figures E1-E6 of reports/DA_5HT_REPLAY_EXTENDED_2026-11-27.md: weight dynamics of the DA- and 5-HT-gated synapse classes
 with replay, and the electrical activity of every cell group (layout B, 10 min + trigger, calibrated drive).
 
 Reads the trace runs of seed 1 (run_pilot.py --seed 1 --light --trace --mod-min 10 --gate 30 [--prp-block |

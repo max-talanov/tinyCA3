@@ -131,7 +131,7 @@ DG selects six patterns on the 5 × 5 grid (Table 3, Figure 3), read cell by cel
 
 **No overlaps.** The basic patterns share no cell. Two patterns share cells only when one is a combination that contains the other. In particular, no cell of = or ‖ ever receives DA or 5-HT, and no synapse receives both modulators.
 
-**Synapse classes.** Because the basic patterns are disjoint, each of the 600 recurrent synapses falls into one class (Table 3a). Each modulated class has an unmodulated twin with the same sequence of presentations. The twins do not get the same tag amplitude, though (the combination =∪‖ has 16 cells and fires more slowly than X∪+), so the clean measure of capture is each class with PRPs against the same class under a PRP block ([results of 2026-11-26](LAYOUT_B_RESULTS_2026-11-26.md)).
+**Synapse classes.** Because the basic patterns are disjoint, each of the 600 recurrent synapses falls into one class (Table 3a). Each modulated class has an unmodulated twin with the same sequence of presentations. The twins do not get the same tag amplitude, though (the combination =∪‖ has 16 cells and fires more slowly than X∪+), so the clean measure of capture is each class with PRPs against the same class under a PRP block ([results of 2026-11-26](../reports/LAYOUT_B_RESULTS_2026-11-26.md)).
 
 **Table 3a.** Classes of the P1 synapses (`circuit.synapse_class`).
 

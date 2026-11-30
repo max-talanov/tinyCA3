@@ -2,7 +2,7 @@
 
 > **Pattern layout v1.** This report uses the v1 patterns (Λ, V, I, O), which were misread from the circuit figure and
 > share cells, so the unmodulated controls I and O could capture through Λ and V cells. From 2026-11-26 the default is
-> layout B ([architecture update plan](architecture_update_plan_2026-11-26.md)). Rerun with `TINYCA3_LAYOUT=v1`.
+> layout B ([architecture update plan](../docs/architecture_update_plan_2026-11-26.md)). Rerun with `TINYCA3_LAYOUT=v1`.
 
 This report answers three comments on [RESULTS_2026-11-17.md](RESULTS_2026-11-17.md):
 

@@ -1,4 +1,4 @@
-"""Option B of docs/REPLAY_DEPRESSION_2026-11-27.md: can replay be made bursty enough to potentiate, without runaway?
+"""Option B of reports/REPLAY_DEPRESSION_2026-11-27.md: can replay be made bursty enough to potentiate, without runaway?
 Reruns only the 80 replay events of the seed-1 trace run (pilot_s1_mod10_gate30_trace.pkl) with the weights they
 started from, for one setting of the replay state (CircuitParams.replay_inh_scale, replay_p1_scale).
 

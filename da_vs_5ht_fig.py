@@ -1,4 +1,4 @@
-"""Figure D1 of docs/DA_VS_5HT_2026-11-26.md: mean W = 1 + T̃ + z inside X (DA) and + (5-HT) over time, control and
+"""Figure D1 of reports/DA_VS_5HT_2026-11-26.md: mean W = 1 + T̃ + z inside X (DA) and + (5-HT) over time, control and
 PRP block (layout B, 10 min + trigger, 5 seeds). Reads results/layout_B/class_stats.json (class_stats.py) and writes
 results/layout_B/fig_da_vs_5ht.png.
 Usage: env -u PYTHONPATH .venv/bin/python da_vs_5ht_fig.py

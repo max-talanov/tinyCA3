@@ -1,4 +1,4 @@
-"""Encoding-only sweep for docs/SEROTONIN_WEAK_DRIVE_2026-11-27.md: the mossy-fibre weight onto the + (5-HT) cells is
+"""Encoding-only sweep for reports/SEROTONIN_WEAK_DRIVE_2026-11-27.md: the mossy-fibre weight onto the + (5-HT) cells is
 scaled by s (CircuitParams.mf_scale_5ht), with the 5-HT1A -> Kir3 (GIRK) current off and on (6e-5 S/cm2 in the + cells
 from the 5-HT onset). Seed 1, layout B. For each run: firing of the + cells during the bursts of + and X∪+, and the mean
 tag per synapse class at the end of encoding.

@@ -1,4 +1,4 @@
-"""Figure W2 of docs/SEROTONIN_WEAK_DRIVE_2026-11-27.md: the LTD test at mossy-fibre scale 0.15 onto the + cells.
+"""Figure W2 of reports/SEROTONIN_WEAK_DRIVE_2026-11-27.md: the LTD test at mossy-fibre scale 0.15 onto the + cells.
 (a) mean W = 1 + T̃ + z over 8 h for + (5-HT gates capture), +→X (DA gates capture) and X→+ (5-HT), with PRPs
 (10 min + trigger) and under the PRP block, 5 seeds, GIRK off;
 (b) mean tag T̃ of + and +→X against the capture threshold, and the captured z, control.

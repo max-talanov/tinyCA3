@@ -1,4 +1,4 @@
-"""Figure W1 of docs/SEROTONIN_WEAK_DRIVE_2026-11-27.md.
+"""Figure W1 of reports/SEROTONIN_WEAK_DRIVE_2026-11-27.md.
 (a) firing of the + cells while + is encoded, against the mossy-fibre scale onto them, GIRK off and on;
 (b) tag at the end of encoding for + and X→+ (synapses onto the + cells), same runs (weak_drive_sweep.json, seed 1);
 (c) W = 1 + T̃ + z at 8 h for the modulated classes at scale 0.05, GIRK off and on, one line per seed (5 seeds,

@@ -2,10 +2,10 @@
 
 > **Pattern layout v1.** This report uses the v1 patterns (Λ, V, I, O), which were misread from the circuit figure and
 > share cells, so the unmodulated controls I and O could capture through Λ and V cells. From 2026-11-26 the default is
-> layout B ([architecture update plan](architecture_update_plan_2026-11-26.md)). Rerun with `TINYCA3_LAYOUT=v1`.
+> layout B ([architecture update plan](../docs/architecture_update_plan_2026-11-26.md)). Rerun with `TINYCA3_LAYOUT=v1`.
 
 Follow-up to [RESULTS_2026-11-17.md](RESULTS_2026-11-17.md), section 9. The protocol is in
-[PROTOCOL.md](PROTOCOL.md). Figure numbering continues from the earlier reports.
+[PROTOCOL.md](../docs/PROTOCOL.md). Figure numbering continues from the earlier reports.
 
 ## Summary
 
@@ -74,7 +74,7 @@ from `trigger_stats.py`.
 
 ## 3. Full runs with replay, 5 seeds
 
-The protocol of [PROTOCOL.md](PROTOCOL.md): encoding, then four replay epochs of 20 events at 0.5, 1.5, 3 and 6 h,
+The protocol of [PROTOCOL.md](../docs/PROTOCOL.md): encoding, then four replay epochs of 20 events at 0.5, 1.5, 3 and 6 h,
 readout at 8 h. Seeds 1–5.
 
 | Condition | Flags | Output |
