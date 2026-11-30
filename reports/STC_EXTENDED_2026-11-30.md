@@ -294,6 +294,46 @@ are drawn as joins, and the hours between epochs are cut.
 
 No STC: 0 in every class and epoch.
 
+**Why every value in Table 7 and Fig. W2(b) is negative.** In this model a replay event can only lower a recurrent
+synapse. The cause is the calcium rule of the tag (analysed in [the replay report](REPLAY_DEPRESSION_2026-11-27.md)):
+
+- **What the rule needs.** The tag moves up only while the calcium of the synapse is above θ_p = 3. Between
+  θ_d = 1.2 and θ_p there is only depression.
+- **What replay delivers.** A presynaptic spike adds about 1.0 to the calcium, a postsynaptic spike only 0.28, and the
+  calcium decays within about 50 ms.
+  - One presynaptic spike gives about 1.0, below θ_d, so nothing changes.
+  - Two spikes give about 1.7. That is inside the depression window, so the synapse goes down.
+  - Reaching θ_p needs 3 spikes within 8 ms, or 4 within 17 ms. In replay, 87% of active cells fire once and 12%
+    twice. The basket cells end the event after about 30 ms, and repeat spikes come at least about 18 ms apart.
+  - Across the 80 events of seed 1, the calcium never went above 2.04.
+- **What encoding delivers.** The mossy fibres drive the cells at about 90 Hz, giving 6–9 spikes 10–11 ms apart.
+  Calcium then stays above θ_p for about 150 ms per presentation, which is why encoding potentiates.
+
+The pattern of the values follows from this:
+- **The replayed, potentiated classes lose most.** Their strong weights make their cells fire a second spike more
+  often, so their synapses get the depressing two-spike calcium. Examples are + in epoch 1 (−97 × 10⁻³) and X in
+  epochs 1, 2 and 4.
+- **Near-zero values are classes that were barely active in that epoch's events.** Examples are X in epoch 3 and ‖
+  in epochs 2–4. Their small negative values are mostly passive tag decay during the 450 ms of each event, about
+  −0.1 × 10⁻³ over 20 events.
+- **The PRP block loses less.** Its weights are lower, so fewer cells fire twice, and the depression rate scales with
+  1 + T̃.
+
+Table 7 and Fig. W2(b) count only the change inside the events. The weights still rise during the first two epochs
+(Fig. W2(a)), but that rise comes from capture in the 90 s between events. Up to about 1.7 h capture outweighs the
+losses; after that, the losses remain.
+
+Whether replay should only weaken synapses is an open modelling question. Norimoto et al. found that sharp-wave
+ripples weaken hippocampal synapses overall, through an NMDA-receptor-dependent depression of CA3 → CA1 synapses. That
+supports the sign of the effect in the model. The same study, however, found that the cells of the recently learned
+memory keep their place in ripples while the others drop out, so ripples spare the recent memory and prune the rest.
+The model does the opposite: it depresses the replayed patterns most. The comparison is in section 3.1 of
+[the replay report](REPLAY_DEPRESSION_2026-11-27.md).
+
+Reference: Norimoto H, Makino K, Gao M, Shikano Y, Okamoto K, Ishikawa T, Sasaki T, Hioki H, Fujisawa S,
+Ikegaya Y (2018). Hippocampal ripples down-regulate synapses. *Science* 359(6383):1524–1527.
+[doi:10.1126/science.aao0702](https://doi.org/10.1126/science.aao0702)
+
 ### 5.3 The whole simulation (0–8 h)
 
 ![Weights over the whole run: (a) W of each class in seed 1 with STC, STC without replay and without STC, replay epochs shaded; (b) W at 8 h in 5 seeds for STC, no replay, PRP block and no STC.](../results/layout_B/report_2026-11-30/fig_W3_whole.png)
