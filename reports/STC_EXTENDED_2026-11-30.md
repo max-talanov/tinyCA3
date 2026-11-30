@@ -10,6 +10,64 @@ This report starts again from the beginning of a simulation and covers three poi
 Model: layout B, DA and 5-HT released for 10 min at encoding, synthesis trigger with τ_G = 30 min, calibrated drive.
 Replay comes in four epochs (0.5, 1.5, 3 and 6 h after encoding), each of 20 events 90 s apart.
 
+## Architecture
+
+![tinyCA3 architecture: EC and DG inputs onto a 5 × 5 grid of CA3 pyramidal cells coloured by pattern (X red, + orange, = dark grey, ‖ light grey), the all-to-all recurrent projection P1, basket-cell feedback P2 and P3, replay feedback P6 to EC, the SWR trigger cells P8, and DA onto the X cells and 5-HT onto the + cells (P7).](../docs/figs/tinyCA3_architecture.svg)
+
+**Figure 0.** The network as `circuit.py` builds it (layout B). Full description:
+[the architecture document](../docs/ca3_basic_circuit_architecture.md).
+
+The network has 72 cells:
+- **Pyramidal cells (25):** X (4 cells, reached by DA), + (5, reached by 5-HT), = (10) and ‖ (6).
+- **Basket cells (25):** one per pyramidal cell.
+- **EC and DG inputs (6 each):** one per pattern (X, +, =, ‖, X∪+ and =∪‖).
+- **SWR trigger cells (10).**
+
+| # | Projection | Rule | Synapses | Plastic |
+| --- | --- | --- | --- | --- |
+| P1 | PYR → PYR (recurrent) | Every pyramidal cell onto every other, no self-connections | 600 | Yes: tag and capture |
+| P2 | PYR → BC | Each pyramidal cell onto its own basket cell | 25 | No |
+| P3 | BC → PYR | Each basket cell onto every pyramidal cell except its own (inhibitory) | 600 | No |
+| P4 | EC → DG | One EC cell onto one DG cell, per pattern | 6 | No |
+| P5 | DG → PYR (mossy fibres) | Each DG cell onto every cell of its pattern | 4–16 per pattern | No |
+| P6 | PYR → EC (replay feedback) | The cells of a pattern onto its EC cell | One per cell and pattern | No |
+| P7 | DA, 5-HT | DA reaches the X cells, 5-HT the + cells: they switch on PRP synthesis there | Not synaptic | — |
+| P8 | SWR trigger → PYR | Random pairs, probability 0.3 | About 75 | No |
+
+All synapses also have short-term plasticity (facilitation and depletion), which the no-STC condition keeps. Three
+outside drives feed the network: an encoding drive onto EC, a burst drive onto the trigger cells for each replay
+event, and a weak background drive onto every pyramidal cell.
+
+**Synapse classes.** The 600 recurrent synapses (P1) are sorted by the patterns of their two cells. An arrow gives
+the direction of the synapse, from the presynaptic to the postsynaptic cell:
+
+| Class | Synapses | Count | Gated by |
+| --- | --- | --- | --- |
+| X | Between two X cells | 12 | DA |
+| + | Between two + cells | 20 | 5-HT |
+| X→+ | From an X cell onto a + cell | 20 | 5-HT (it ends on a + cell) |
+| +→X | From a + cell onto an X cell | 20 | DA (it ends on an X cell) |
+| =, ‖, =→‖, ‖→= | The same for the unmodulated patterns | 90, 30, 60, 60 | None |
+| none | Between patterns never presented together | 288 | None |
+
+The cross-pattern classes (X→+, +→X, =→‖, ‖→=) are tagged when the union X∪+ or =∪‖ is presented, because both of
+their cells then fire together. A class is gated by the modulator of its postsynaptic cell, since capture uses the
+PRPs of that cell.
+
+**Terms.**
+- **Tag (T̃).** A fast, transient change of a synapse, set by the calcium of coincident pre- and postsynaptic
+  firing: up with strong calcium (potentiation), down with moderate calcium (depression). Between events it
+  decays with a time constant of about 1.9 h (τ_h / k = 688.4 s / 0.1).
+- **PRPs (P).** Plasticity-related proteins, one pool per postsynaptic cell. They are made only while that cell's
+  synthesis trigger (G, switched on by DA or 5-HT) is on and the summed tags of its synapses exceed a threshold.
+- **Capture (z).** The second step of synaptic tagging and capture (Frey & Morris 1997): a tagged synapse takes up
+  the PRPs of its postsynaptic cell, and its short-lived tag turns into a lasting weight change z. In the model,
+  τ_z dz/dt = P · [(1 − z) · H(T̃ − 0.2) − (z + 0.5) · H(−T̃ − 0.2)], with τ_z = 60 min. Capture therefore needs
+  both a tag larger than 0.2 in size and PRPs in the postsynaptic cell. It moves z up for a positive tag and down for
+  a negative one, and z does not decay afterwards.
+- **Weight (W).** W = 1 + T̃ + z, the factor that scales every quantum the synapse releases.
+- **PRP block.** No PRPs are made (α_P = 0), so tags are set but never captured.
+
 ## Conditions
 
 | Condition | `run_pilot.py` flags (plus `--light --mod-min 10 --gate 30`) | What it removes |
@@ -35,17 +93,6 @@ Replay comes in four epochs (0.5, 1.5, 3 and 6 h after encoding), each of 20 eve
 
 The figures and numbers come from `report_1130_figs.py`. They are saved in `results/layout_B/report_2026-11-30/`,
 with all numbers in `numbers.json`.
-
-Cell groups (25 + 25 + 6 + 6 + 10 cells):
-- **Pyramidal cells:** X (4, DA), + (5, 5-HT), = (10) and ‖ (6).
-- **Basket cells (BC):** one per pyramidal cell.
-- **EC and DG inputs:** one per pattern.
-- **SWR trigger cells (SWT).**
-
-Synapse classes:
-- **DA-gated:** X and +→X.
-- **5-HT-gated:** + and X→+.
-- **Unmodulated:** = and ‖.
 
 Between replay events the model simulates no spikes. Only the slow tag, PRP and capture variables evolve there.
 
