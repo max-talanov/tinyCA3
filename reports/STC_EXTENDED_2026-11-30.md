@@ -23,6 +23,8 @@ The network has 72 cells:
 - **EC and DG inputs (6 each):** one per pattern (X, +, =, ‖, X∪+ and =∪‖).
 - **SWR trigger cells (10).**
 
+**Table 1.** Projections of the network.
+
 | # | Projection | Rule | Synapses | Plastic |
 | --- | --- | --- | --- | --- |
 | P1 | PYR → PYR (recurrent) | Every pyramidal cell onto every other, no self-connections | 600 | Yes: tag and capture |
@@ -38,10 +40,40 @@ All synapses also have short-term plasticity (facilitation and depletion), which
 outside drives feed the network: an encoding drive onto EC, a burst drive onto the trigger cells for each replay
 event, and a weak background drive onto every pyramidal cell.
 
+**The SWR trigger (P8).** P8 is a projection used only for replay. Ten trigger cells each contact a random 30% of the
+pyramidal cells. At the start of every replay event they fire one short burst, which excites a few random pyramidal
+cells. The recurrent synapses (P1) then decide which pattern, if any, the activity completes into. The trigger is the
+same for every event and favours no pattern, so the stored weights choose what is replayed.
+
+Replay is not started through EC → DG → CA3, for three reasons:
+- **That is the input direction.** EC → DG → CA3 dominates during exploration and theta, when it carries encoding,
+  as in the model. Sharp-wave ripples come in quiet wakefulness and slow-wave sleep, when this input is weak, and
+  activity then runs the other way, CA3 → CA1 → EC (Buzsáki's two-stage model; Buzsáki 2015, *Hippocampus*).
+- **Ripples start inside CA3.** The sharp wave arises in the CA3 recurrent network when its population activity
+  builds up on its own, paced by perisomatic basket cells. CA3 slices produce ripples without EC or DG input
+  (Schlingloff et al. 2014), and CA2 cells may help start them (Oliva et al. 2016). The cortex can bias when ripples
+  happen, through its slow-oscillation up-states, but does not supply their content. DG has its own events, dentate
+  spikes, which are separate from ripples.
+- **It would decide the result in advance.** Each EC cell belongs to one pattern, so a trigger through EC_k → DG_k
+  would replay pattern k by construction. That would be encoding again, and the replay share, the comparison with
+  chance and the replay depression could no longer be measured.
+
+The trigger used here is therefore closer to biology: a weak excitation that favours no pattern and starts inside
+the hippocampus. It remains a simplification:
+- The trigger cells stand in for spontaneous initiation and match no real cell type.
+- Each event is forced at a set time, not produced by the network's own excitability.
+- The replay state is set by hand (`replay_p1_scale`, `replay_inh_scale`), not produced by the network.
+
+Two more realistic options are events arising from background activity plus raised recurrent excitability during the
+rest state, with no trigger cells, or a small CA2-like starting group. Both would make the timing and number of
+events an outcome of the model rather than a setting.
+
 **Synapse classes.** The 600 recurrent synapses (P1) are sorted by the patterns of their two cells. An arrow gives
 the direction of the synapse, from the presynaptic to the postsynaptic cell:
 
-| Class | Synapses | Count | Gated by |
+**Table 2.** The P1 synapses, sorted by the patterns of their two cells.
+
+| Patterns | Synapses | Count | Gated by |
 | --- | --- | --- | --- |
 | X | Between two X cells | 12 | DA |
 | + | Between two + cells | 20 | 5-HT |
@@ -70,6 +102,8 @@ PRPs of that cell.
 
 ## Conditions
 
+**Table 3.** Simulated conditions.
+
 | Condition | `run_pilot.py` flags (plus `--light --mod-min 10 --gate 30`) | What it removes |
 | --- | --- | --- |
 | **STC** | none | Nothing: the full tag-and-capture rule |
@@ -97,6 +131,8 @@ with all numbers in `numbers.json`.
 Between replay events the model simulates no spikes. Only the slow tag, PRP and capture variables evolve there.
 
 ## Summary
+
+**Table 4.** Summary of the results.
 
 | # | Question | Answer (seed 1; 5 seeds where stated) |
 | --- | --- | --- |
@@ -168,7 +204,7 @@ Each figure shows rasters of all 82 cells, grouped by type and pattern, for the 
   depolarization after the inhibition (240–250 ms) appears in every condition. It is where the second spikes, which
   drive replay depression, come from (see [the replay report](REPLAY_DEPRESSION_2026-11-27.md)).
 
-Spikes per cell per event (mean over the 20 events of each epoch):
+**Table 5.** Spikes per cell per event, mean over the 20 events of each epoch (seed 1).
 
 | Group | Epoch 1, STC | Epoch 1, no STC | Epoch 1, PRP block | Epoch 3, STC | Epoch 3, no STC | Epoch 4, STC | Epoch 4, no STC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -202,6 +238,8 @@ Spikes per cell per event (mean over the 20 events of each epoch):
     which start capture: z rises from 0 to 0.10 by 30 min. So the modulated classes fall less (X: 1.63 → 1.59), and
     from about 20 min they start to rise again.
 
+**Table 6.** W of each class before the first replay (seed 1).
+
 | W | X | + | X→+ | +→X | = | ‖ |
 | --- | --- | --- | --- | --- | --- | --- |
 | End of encoding, STC | 1.632 | 1.638 | 1.553 | 1.557 | 1.452 | 1.461 |
@@ -230,7 +268,7 @@ are drawn as joins, and the hours between epochs are cut.
   Replay depresses them less than with STC (X: −0.039 against −0.058 in epoch 1). The likely reason is that the
   weaker weights give fewer second spikes.
 
-Σ ΔW of the 20 events of each epoch, class mean (× 10⁻³):
+**Table 7.** Σ ΔW of the 20 events of each epoch, class mean (× 10⁻³, seed 1).
 
 | Class | STC, epoch 1 | 2 | 3 | 4 | PRP block, epoch 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -258,6 +296,8 @@ No STC: 0 in every class and epoch.
     modulator, so they get no PRPs and nothing is captured.
   - **No STC.** Every class stays at 1.00.
 - **Five seeds (b).**
+
+**Table 8.** W at 8 h in each condition (5 seeds).
 
 | W at 8 h (mean ± SD, 5 seeds) | X | + | X→+ | +→X | = | ‖ |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -300,6 +340,8 @@ No STC: 0 in every class and epoch.
     11.3, 10.4, 7.2 and 7.5; no STC 8.9, 9.1, 6.9 and 7.6.
   - Most of the gain over no STC comes from the early tags, which the PRP block keeps. Capture adds 0.3–0.5 cells per
     event.
+
+**Table 9.** Tag T̃ and captured weight z of X and + with PRPs and under the PRP block (seed 1).
 
 | Seed 1 | T̃ at 0.5 h | T̃ at 1 h | T̃ at 2 h | T̃ at 4 h | z at 8 h | W at 8 h |
 | --- | --- | --- | --- | --- | --- | --- |
