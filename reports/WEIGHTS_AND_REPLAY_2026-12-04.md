@@ -8,6 +8,7 @@ This report answers two questions about the CA3 recurrent synapses (projection P
 1. With what weight do the all-to-all recurrent synapses start? (section 2)
 2. Why is the change of weight in a replay event always negative, and is that biologically plausible? (sections 3
    and 4)
+3. In the no-STC condition of the report of 2026-11-30 the weights never change. Is that plausible? (section 5)
 
 Nothing in the model was changed. The numbers come from the code (`circuit.py`, `run_pilot.py`,
 `neuron/TMExp2SynNMDA_STC.mod`) and from the earlier reports.
@@ -107,18 +108,73 @@ close the gap are listed in the replay report:
 - **Option E:** depression that spares strong synapses, matching the selectivity of Norimoto et al. Today the
   depression rate rises with weight (γ_d (1 + T̃)).
 
-## 5. Open points
+## 5. Weights without synaptic tagging: the no-STC condition
+
+In [the report of 2026-11-30](STC_EXTENDED_2026-11-30.md) (Tables 3 and 6, sections 5.1–5.3), every recurrent
+weight stays at exactly W = 1.00 in the no-STC condition: through encoding, through all 80 replay events and over
+the whole 8 h.
+
+### 5.1 Why the weights do not change
+
+The condition (`run_pilot.py --no-stc`) sets `plastic` = 0 on all 600 recurrent synapses. That switches off more
+than tagging and capture:
+
+- **The tag T̃ is the model's only early weight change.** It stands for both early LTP and early LTD. Switching it
+  off removes every long-term change, not only the late, protein-dependent phase.
+- **Only short-term plasticity remains:** facilitation and depletion over about 100 ms, which leave no trace after
+  an event.
+
+So "no STC" is in fact "no long-term plasticity at all".
+
+**Table 4.** What each condition of the report of 2026-11-30 removes.
+
+| Condition | Early change (tag T̃) | Late change (capture z) | Short-term plasticity | W at 8 h, DA- and 5-HT-gated classes (5 seeds) |
+| --- | --- | --- | --- | --- |
+| STC | Yes | Yes | Yes | 1.53–1.55 |
+| PRP block | Yes | No | Yes | 1.004–1.007 |
+| No STC | No | No | Yes | 1.000 |
+
+### 5.2 Is it plausible?
+
+- **As a normal state of the synapse: no.** CA3 recurrent synapses change with activity even without tagging and
+  capture:
+  - Coincident firing gives early LTP or early LTD that lasts 1–3 h even when no new proteins are made (Frey &
+    Morris 1997). In the model this is the PRP-block condition, which is therefore the realistic "no capture" case:
+    the weights rise at encoding and return to about 1.0 by 8 h.
+  - Other mechanisms, such as homeostatic scaling, keep adjusting weights over hours.
+  - Spines also change size spontaneously, so even unused synapses are not fixed.
+- **As a pharmacological control: roughly yes.** It resembles blocking NMDA receptors (for example with AP5;
+  Collingridge et al. 1983) for the whole experiment. That blocks the induction of both early and late plasticity
+  at these synapses, while short-term facilitation and depression remain. The model differs in one point: the NMDA
+  current still flows and still drives spiking, and only its effect on the weights is removed.
+
+### 5.3 How to read the comparisons
+
+- **STC against PRP block isolates capture.** This is the meaningful test of synaptic tagging and capture.
+- **STC against no STC isolates all long-term plasticity.** It shows what learning as a whole adds, for example 9
+  against 3 events replaying a pattern in the first replay epoch (report of 2026-11-30, Table 5). It does not show
+  what tagging alone does.
+
+The name "no STC" overstates what the condition removes. A more accurate name is "no long-term plasticity (STP
+only)".
+
+## 6. Open points
 
 - [ ] Choose between options C and E, or keep replay as pure downscaling and document it as such.
 - [ ] Check the spike timing of CA3 pyramidal cells within ripples in vivo (spikes per ripple, bursts, intervals)
   against the model's 18-ms reverberation.
+- [ ] Rename the no-STC condition to "no long-term plasticity (STP only)" in the scripts, figures and the report of
+  2026-11-30 (section 5).
 
-## 6. References
+## 7. References
 
+- Collingridge GL, Kehl SJ, McLennan H (1983). Excitatory amino acids in synaptic transmission in the Schaffer
+  collateral-commissural pathway of the rat hippocampus. *Journal of Physiology* 334:33–46.
 - Ego-Stengel V, Wilson MA (2010). Disruption of ripple-associated hippocampal activity during rest impairs spatial
   learning in the rat. *Hippocampus* 20:1–10.
 - Fernández-Ruiz A, et al. (2019). Long-duration
   hippocampal sharp wave ripples improve memory. *Science* 364:1082–1086.
+- Frey U, Morris RGM (1997). Synaptic tagging and long-term potentiation. *Nature* 385:533–536.
 - Girardeau G, Benchenane K, Wiener SI, Buzsáki G, Zugaro MB (2009). Selective suppression of hippocampal ripples
   impairs spatial memory. *Nature Neuroscience* 12:1222–1223.
 - Graupner M, Brunel N (2012). Calcium-based plasticity model explains sensitivity of synaptic changes to spike
