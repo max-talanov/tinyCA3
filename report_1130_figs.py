@@ -4,14 +4,14 @@ and 5-seed light runs).
 
 Conditions (seed 1 trace runs, run_pilot.py --seed 1 --light --trace --mod-min 10 --gate 30 [...]):
   STC        full tag-and-capture rule (no extra flag)
-  no STC     --no-stc: P1 synapses with plastic = 0, so no tag and no capture; short-term dynamics unchanged
+  STP only     --no-stc: P1 synapses with plastic = 0, so no tag and no capture; short-term dynamics unchanged
   PRP block  --prp-block: tags are set but no PRPs are made, so nothing is captured
   no replay  --no-replay: STC without the SWR events
 Figures (results/layout_B/report_2026-11-30/):
   A1-A3  activity of every cell group at the beginning (encoding and replay epoch 1), middle (epoch 3), end (epoch 4)
-  W1     weights before replay (encoding and the first 0.5 h), STC vs no STC
-  W2     weights during replay: every event of the four epochs, STC vs no STC
-  W3     weights over the whole 8 h, STC vs no STC, and 5-seed weights at 8 h
+  W1     weights before replay (encoding and the first 0.5 h), STC vs STP only
+  W2     weights during replay: every event of the four epochs, STC vs STP only
+  W3     weights over the whole 8 h, STC vs STP only, and 5-seed weights at 8 h
   P1     tags (T̃) and captured weight (z) with and without the PRP block, PRPs and trigger
   P2     5-seed weights at 8 h with and without the PRP block, and the replay activity under each
 Writes the figures and numbers.json.
@@ -28,16 +28,16 @@ from circuit import CELL_IDS, PATTERNS, ROOT  # noqa: E402
 from class_stats import SEEDS, load  # noqa: E402
 
 OUT = ROOT / "results" / "layout_B" / "report_2026-11-30"
-TR = {"STC": "_mod10_gate30_trace", "no STC": "_mod10_gate30_nostc_trace",
+TR = {"STC": "_mod10_gate30_trace", "STP only": "_mod10_gate30_nostc_trace",
       "PRP block": "_mod10_gate30_prpblock_trace", "no replay": "_mod10_gate30_norep_trace"}
-LIGHT = {"STC": "_mod10_gate30", "no STC": "_mod10_gate30_nostc", "PRP block": "_mod10_gate30_prpblock",
+LIGHT = {"STC": "_mod10_gate30", "STP only": "_mod10_gate30_nostc", "PRP block": "_mod10_gate30_prpblock",
          "no replay": "_mod10_gate30_norep"}
-# Colour code: DA, 5-HT and their combinations warm; unmodulated classes and cells neutral grey; no STC cold;
+# Colour code: DA, 5-HT and their combinations warm; unmodulated classes and cells neutral grey; STP only cold;
 # PRP block dashed (lines) or hatched with a dashed edge (bars); no replay dotted (lines) or light warm (bars).
 WARM = "#d7301f"
 COLD = "#2c7fb8"
-CCOND = {"STC": WARM, "no STC": COLD, "PRP block": WARM, "no replay": "#fdae6b"}
-LSCOND = {"STC": "-", "no STC": "-", "PRP block": (0, (4, 2)), "no replay": (0, (1, 1.5))}
+CCOND = {"STC": WARM, "STP only": COLD, "PRP block": WARM, "no replay": "#fdae6b"}
+LSCOND = {"STC": "-", "STP only": "-", "PRP block": (0, (4, 2)), "no replay": (0, (1, 1.5))}
 CLASSES = ("X", "+→X", "+", "X→+", "=", "‖", "=→‖", "‖→=", "none")
 LAB = {"X": "X (DA)", "+→X": "+→X (DA)", "+": "+ (5-HT)", "X→+": "X→+ (5-HT)", "=": "= (none)", "‖": "‖ (none)",
        "=→‖": "=→‖ (none)", "‖→=": "‖→= (none)", "none": "never co-presented"}
@@ -55,7 +55,7 @@ GCOL = {"PYR X": "#b2182b", "PYR +": "#e08214", "PYR =": "#4d4d4d", "PYR ‖": "
         "EC": "#b8860b", "DG": "#6b6b3a", "SWT": "#8e44ad"}
 GCOL_COLD = {"PYR X": "#08306b", "PYR +": "#1f78b4", "PYR =": "#41b6c4", "PYR ‖": "#7fcdbb", "BC": "#253494",
              "EC": "#5e81ac", "DG": "#2c7f7f", "SWT": "#6a51a3"}
-GPAL = {"STC": GCOL, "no STC": GCOL_COLD}
+GPAL = {"STC": GCOL, "STP only": GCOL_COLD}
 GDESC = {"PYR X": "pyramidal, X (DA)", "PYR +": "pyramidal, + (5-HT)", "PYR =": "pyramidal, =",
          "PYR ‖": "pyramidal, ‖", "BC": "basket cells", "EC": "EC input", "DG": "DG / mossy fibres",
          "SWT": "SWR trigger"}
@@ -145,8 +145,8 @@ def mean_v(events, key):
 
 # ------------------------------------------------------------------------------------------------------------------
 def fig_activity(D, ep, tag, title, fname, nums, enc=False):
-    """Rasters of STC and no-STC runs for the events of one epoch (and encoding), mean potentials, group counts."""
-    conds = ("STC", "no STC", "PRP block")
+    """Rasters of STC and STP-only runs for the events of one epoch (and encoding), mean potentials, group counts."""
+    conds = ("STC", "STP only", "PRP block")
     fig = plt.figure(figsize=(11, 10.5 if enc else 9))
     rows = [1.5] if enc else []
     rows += [1.5, 1.5, 1.1]
@@ -176,7 +176,7 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
         ax.set_title(f"({next(panel)}) mean membrane potential, encoding", fontsize=8)
         ax.legend(frameon=False, fontsize=5.5)
         r += 1
-    for cond in ("STC", "no STC"):
+    for cond in ("STC", "STP only"):
         evs = epoch_events(D[cond], ep)
         L = WIN[1] - WIN[0]
         ax = fig.add_subplot(gs[r, 0])
@@ -192,7 +192,7 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
                       f"{SWR:g} ms); purple: pattern replayed")
         h0 = evs[0]["t_s"] / 3600
         ax.set_title(f"({next(panel)}) replay epoch {ep + 1} ({h0:.1f}-{h0 + EPOCH_LEN_H:.1f} h), {cond} run"
-                     f"{' (cold colours)' if cond == 'no STC' else ''}",
+                     f"{' (cold colours)' if cond == 'STP only' else ''}",
                      fontsize=8)
         ax = fig.add_subplot(gs[r, 1])
         t = np.asarray(evs[0]["t"], float)
@@ -240,24 +240,24 @@ def fig_activity(D, ep, tag, title, fname, nums, enc=False):
 def fig_before_replay(D, nums):
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.9), gridspec_kw=dict(width_ratios=[1.3, 1.1, 1]))
     ax = axes[0]
-    for cond in ("STC", "no STC"):
+    for cond in ("STC", "STP only"):
         d = D[cond]
         e = d["enc"]
         tt = np.arange(e["Tt_trace"].shape[1]) * 5.0 / 1000.0
         for k in MAIN:
             ax.plot(tt, e["Tt_trace"][d["masks"]["syn:" + k]].mean(0) + 1, color=CCOL[k] if cond == "STC" else COLD,
-                    lw=1.2, label=LAB[k] if cond == "STC" else ("no STC, all classes" if k == "X" else None))
+                    lw=1.2, label=LAB[k] if cond == "STC" else ("STP only, all classes" if k == "X" else None))
     e = D["STC"]["enc"]
     for k, ton in e["enc_on"].items():
         ax.axvline(ton / 1000, color=PATCOL[k], lw=0.6, alpha=0.6)
         ax.text(ton / 1000, 1.74, k, color=PATCOL[k], fontsize=7)
     ax.set_xlabel("time from the start of encoding (s)")
     ax.set_ylabel("W = 1 + T̃ (z = 0 during encoding)")
-    ax.set_title("(a) encoding: tags set in every presentation\n(warm: STC by class, cold: no STC)", fontsize=8)
+    ax.set_title("(a) encoding: tags set in every presentation\n(warm: STC by class, cold: STP only)", fontsize=8)
     ax.set_ylim(0.6, 1.8)
     ax.legend(frameon=False, fontsize=5.5, ncol=2, loc="lower left")
     ax = axes[1]
-    for cond in ("STC", "no STC"):
+    for cond in ("STC", "STP only"):
         for k in MAIN:
             t, w = W_series(D[cond], k)
             s = t <= 0.5
@@ -269,7 +269,7 @@ def fig_before_replay(D, nums):
     ax.set_xlabel("minutes from encoding (first replay at 30 min)")
     ax.set_ylabel("W = 1 + T̃ + z")
     ax.set_ylim(0.95, 1.75)
-    ax.set_title("(b) offline, before the first replay\n(warm: STC, cold: no STC; bottom bars: DA red, 5-HT orange)",
+    ax.set_title("(b) offline, before the first replay\n(warm: STC, cold: STP only; bottom bars: DA red, 5-HT orange)",
                  fontsize=8)
     ax = axes[2]
     for k in MAIN:
@@ -287,27 +287,27 @@ def fig_before_replay(D, nums):
     plt.close(fig)
     nums["W_before_replay"] = {cond: {k: {f"{m:g} min": round(float(np.interp(m / 60, *W_series(D[cond], k))), 4)
                                           for m in (0.25, 5, 10, 20, 30)} for k in MAIN}
-                               for cond in ("STC", "no STC", "PRP block")}
+                               for cond in ("STC", "STP only", "PRP block")}
     nums["W_end_of_encoding"] = {cond: {k: round(float(D[cond]["enc"]["Tt_trace"][D[cond]["masks"]["syn:" + k]][:, -1]
-                                                       .mean() + 1), 4) for k in MAIN} for cond in ("STC", "no STC")}
+                                                       .mean() + 1), 4) for k in MAIN} for cond in ("STC", "STP only")}
 
 
 def fig_during_replay(D, nums):
     fig, axes = plt.subplots(2, 1, figsize=(11.5, 6.8), gridspec_kw=dict(height_ratios=[1.6, 1]))
     ax = axes[0]
     nev = len(D["STC"]["events"])
-    for cond in ("STC", "no STC", "PRP block"):
+    for cond in ("STC", "STP only", "PRP block"):
         d = D[cond]
         ls = LSCOND[cond]
-        for k in (MAIN if cond != "no STC" else MAIN[:1]):
+        for k in (MAIN if cond != "STP only" else MAIN[:1]):
             m = d["masks"]["syn:" + k]
             y = []
             for e in d["events"]:
                 y += [e["W_before"][m].mean(), e["W_after"][m].mean()]
             x = np.repeat(np.arange(nev), 2) + np.tile([0.0, 0.8], nev)
-            ax.plot(x + np.repeat(np.arange(nev) // N_EV, 2) * 3, y, color=CCOL[k] if cond != "no STC" else COLD,
+            ax.plot(x + np.repeat(np.arange(nev) // N_EV, 2) * 3, y, color=CCOL[k] if cond != "STP only" else COLD,
                     ls=ls, lw=1.2 if cond != "PRP block" else 1.0,
-                    label=LAB[k] if cond == "STC" else ("no STC, all classes" if cond == "no STC" else None))
+                    label=LAB[k] if cond == "STC" else ("STP only, all classes" if cond == "STP only" else None))
     for ep in range(4):
         x0 = ep * (N_EV + 3)
         h0 = EPOCHS_H[ep]
@@ -318,7 +318,7 @@ def fig_during_replay(D, nums):
     ax.set_ylabel("W = 1 + T̃ + z")
     ax.set_ylim(0.6, 1.85)
     ax.set_title("(a) W of each class before and after every replay event: STC (warm, solid), PRP block (warm, "
-                 "dashed), no STC (cold)", fontsize=8)
+                 "dashed), STP only (cold)", fontsize=8)
     ax.legend(frameon=False, fontsize=6, ncol=7, loc="lower center")
     ax = axes[1]
     nums["replay_dW_x1e3"] = {}
@@ -331,8 +331,8 @@ def fig_during_replay(D, nums):
             nums["replay_dW_x1e3"].setdefault(cond, {})[k] = [round(x * 1000, 3) for x in s]
             cbar(ax, np.arange(4) + (j - 2.5) * 2 * wbar + sh * wbar, np.array(s) * 1000, wbar * 0.95, cond,
                  label=LAB[k] if cond == "STC" else None, color=CCOL[k])
-    d = D["no STC"]
-    nums["replay_dW_x1e3"]["no STC"] = {k: [round(sum(float(np.mean(e["W_after"][d["masks"]["syn:" + k]] -
+    d = D["STP only"]
+    nums["replay_dW_x1e3"]["STP only"] = {k: [round(sum(float(np.mean(e["W_after"][d["masks"]["syn:" + k]] -
                                                                      e["W_before"][d["masks"]["syn:" + k]]))
                                                     for e in epoch_events(d, ep)) * 1000, 3) for ep in range(4)]
                                         for k in MAIN}
@@ -340,7 +340,7 @@ def fig_during_replay(D, nums):
     ax.set_xticks(range(4), [f"epoch {i + 1} ({h:g} h)" for i, h in enumerate(EPOCHS_H)])
     ax.set_ylabel("Σ ΔW in the 20 events (× 10⁻³)")
     ax.set_title("(b) total change of W by replay in each epoch, class mean: STC (filled), PRP block (dashed, hatched); "
-                 "no STC is 0", fontsize=8)
+                 "STP only is 0", fontsize=8)
     ax.legend(frameon=False, fontsize=6, ncol=3)
     fig.tight_layout()
     fig.savefig(OUT / "fig_W2_during_replay.png", dpi=160)
@@ -363,18 +363,18 @@ def fig_whole(D, nums):
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.2), gridspec_kw=dict(width_ratios=[1.7, 1]))
     ax = axes[0]
     shade_epochs(ax)
-    for cond, lw in (("STC", 1.4), ("no replay", 1.0), ("PRP block", 1.0), ("no STC", 1.4)):
-        for k in (MAIN if cond != "no STC" else MAIN[:1]):
+    for cond, lw in (("STC", 1.4), ("no replay", 1.0), ("PRP block", 1.0), ("STP only", 1.4)):
+        for k in (MAIN if cond != "STP only" else MAIN[:1]):
             t, w = W_series(D[cond], k)
-            ax.plot(t, w, color=CCOL[k] if cond != "no STC" else COLD, ls=LSCOND[cond], lw=lw,
-                    label=LAB[k] if cond == "STC" else ("no STC, all classes" if cond == "no STC" else None))
+            ax.plot(t, w, color=CCOL[k] if cond != "STP only" else COLD, ls=LSCOND[cond], lw=lw,
+                    label=LAB[k] if cond == "STC" else ("STP only, all classes" if cond == "STP only" else None))
     ax.set_xlabel("time from encoding (h); shaded: replay epochs")
     ax.set_ylabel("W = 1 + T̃ + z")
     ax.set_title("(a) seed 1, whole run: STC (warm, solid), no replay (warm, dotted), PRP block (warm, dashed), "
-                 "no STC (cold)", fontsize=8)
+                 "STP only (cold)", fontsize=8)
     ax.legend(frameon=False, fontsize=6, ncol=2)
     ax = axes[1]
-    conds = ("STC", "no replay", "PRP block", "no STC")
+    conds = ("STC", "no replay", "PRP block", "STP only")
     x = np.arange(len(MAIN))
     wbar = 0.2
     nums["W8_5seeds"] = {}
@@ -434,7 +434,7 @@ def fig_prp(D, nums):
     ax.set_title("(c) late weight change at 8 h, 5 seeds: with PRPs vs PRP block", fontsize=8)
     ax.legend(frameon=False, fontsize=6)
     ax = axes[1, 1]
-    for cond in ("STC", "PRP block", "no STC"):
+    for cond in ("STC", "PRP block", "STP only"):
         na = [e["n_active"] for e in D[cond]["events"]]
         ax.plot(np.arange(1, len(na) + 1), na, marker=".", ls=LSCOND[cond], ms=3, lw=0.8, color=CCOND[cond],
                 label=cond)
@@ -455,7 +455,7 @@ def fig_prp(D, nums):
                                     G_max=round(float(np.max(D[cond]["slow_G"])), 4))
                          for cond in ("STC", "PRP block")}
     nums["n_active_by_epoch"] = {cond: [round(float(np.mean([e["n_active"] for e in epoch_events(D[cond], ep)])), 2)
-                                        for ep in range(4)] for cond in ("STC", "PRP block", "no STC")}
+                                        for ep in range(4)] for cond in ("STC", "PRP block", "STP only")}
 
 
 def main():

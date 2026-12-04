@@ -8,7 +8,8 @@ This report answers two questions about the CA3 recurrent synapses (projection P
 1. With what weight do the all-to-all recurrent synapses start? (section 2)
 2. Why is the change of weight in a replay event always negative, and is that biologically plausible? (sections 3
    and 4)
-3. In the no-STC condition of the report of 2026-11-30 the weights never change. Is that plausible? (section 5)
+3. In the condition without synaptic tagging of the report of 2026-11-30 (called "no STC" until 2026-12-04, now
+   "STP only") the weights never change. Is that plausible? (section 5)
 
 Nothing in the model was changed. The numbers come from the code (`circuit.py`, `run_pilot.py`,
 `neuron/TMExp2SynNMDA_STC.mod`) and from the earlier reports.
@@ -108,10 +109,10 @@ close the gap are listed in the replay report:
 - **Option E:** depression that spares strong synapses, matching the selectivity of Norimoto et al. Today the
   depression rate rises with weight (γ_d (1 + T̃)).
 
-## 5. Weights without synaptic tagging: the no-STC condition
+## 5. Weights without synaptic tagging: the STP-only condition (formerly "no STC")
 
 In [the report of 2026-11-30](STC_EXTENDED_2026-11-30.md) (Tables 3 and 6, sections 5.1–5.3), every recurrent
-weight stays at exactly W = 1.00 in the no-STC condition: through encoding, through all 80 replay events and over
+weight stays at exactly W = 1.00 in this condition: through encoding, through all 80 replay events and over
 the whole 8 h.
 
 ### 5.1 Why the weights do not change
@@ -124,7 +125,7 @@ than tagging and capture:
 - **Only short-term plasticity remains:** facilitation and depletion over about 100 ms, which leave no trace after
   an event.
 
-So "no STC" is in fact "no long-term plasticity at all".
+So the condition is in fact "no long-term plasticity at all", and is now called "STP only".
 
 **Table 4.** What each condition of the report of 2026-11-30 removes.
 
@@ -132,7 +133,7 @@ So "no STC" is in fact "no long-term plasticity at all".
 | --- | --- | --- | --- | --- |
 | STC | Yes | Yes | Yes | 1.53–1.55 |
 | PRP block | Yes | No | Yes | 1.004–1.007 |
-| No STC | No | No | Yes | 1.000 |
+| STP only (formerly no STC) | No | No | Yes | 1.000 |
 
 ### 5.2 Is it plausible?
 
@@ -151,20 +152,21 @@ So "no STC" is in fact "no long-term plasticity at all".
 ### 5.3 How to read the comparisons
 
 - **STC against PRP block isolates capture.** This is the meaningful test of synaptic tagging and capture.
-- **STC against no STC isolates all long-term plasticity.** It shows what learning as a whole adds, for example 9
+- **STC against STP only isolates all long-term plasticity.** It shows what learning as a whole adds, for example 9
   against 3 events replaying a pattern in the first replay epoch (report of 2026-11-30, Table 5). It does not show
   what tagging alone does.
 
-The name "no STC" overstates what the condition removes. A more accurate name is "no long-term plasticity (STP
-only)".
+The name "no STC" overstated what the condition removes. On 2026-12-04 it was renamed "STP only" (short-term
+plasticity only) in the figure script, the figures and the report of 2026-11-30. The command-line flag `--no-stc`
+and the file suffix `_nostc` keep their old names, so the stored runs still load.
 
 ## 6. Open points
 
 - [ ] Choose between options C and E, or keep replay as pure downscaling and document it as such.
 - [ ] Check the spike timing of CA3 pyramidal cells within ripples in vivo (spikes per ripple, bursts, intervals)
   against the model's 18-ms reverberation.
-- [ ] Rename the no-STC condition to "no long-term plasticity (STP only)" in the scripts, figures and the report of
-  2026-11-30 (section 5).
+- [x] Rename the no-STC condition to "STP only" in the scripts, figures and the report of 2026-11-30 (section 5).
+  Done on 2026-12-04.
 
 ## 7. References
 

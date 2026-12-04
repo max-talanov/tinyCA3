@@ -36,7 +36,7 @@
    "n_replayed": 9,
    "mean_active_pyr": 11.7
   },
-  "no STC": {
+  "STP only": {
    "PYR X": {
     "spikes_per_cell": 0.512,
     "frac_firing": 0.463
@@ -146,7 +146,7 @@
    "n_replayed": 3,
    "mean_active_pyr": 7.55
   },
-  "no STC": {
+  "STP only": {
    "PYR X": {
     "spikes_per_cell": 0.35,
     "frac_firing": 0.35
@@ -256,7 +256,7 @@
    "n_replayed": 3,
    "mean_active_pyr": 7.9
   },
-  "no STC": {
+  "STP only": {
    "PYR X": {
     "spikes_per_cell": 0.425,
     "frac_firing": 0.375
@@ -374,7 +374,7 @@
     "30 min": 1.3555
    }
   },
-  "no STC": {
+  "STP only": {
    "X": {
     "0.25 min": 1.0,
     "5 min": 1.0,
@@ -472,7 +472,7 @@
    "=": 1.4522,
    "‖": 1.4608
   },
-  "no STC": {
+  "STP only": {
    "X": 1.0,
    "+": 1.0,
    "X→+": 1.0,
@@ -558,7 +558,7 @@
     -0.071
    ]
   },
-  "no STC": {
+  "STP only": {
    "X": [
     0.0,
     0.0,
@@ -694,7 +694,7 @@
     "n": 5
    }
   },
-  "no STC": {
+  "STP only": {
    "X": {
     "mean": 1.0,
     "sd": 0.0,
@@ -790,7 +790,7 @@
     "8 h": 1.0069
    }
   },
-  "no STC": {
+  "STP only": {
    "X": {
     "0 h": 1.0,
     "0.5 h": 1.0,
@@ -1318,7 +1318,7 @@
    7.2,
    7.5
   ],
-  "no STC": [
+  "STP only": [
    8.9,
    9.1,
    6.9,

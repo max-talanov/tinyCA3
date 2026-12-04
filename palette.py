@@ -2,7 +2,7 @@
 
   warm   DA, 5-HT and their combinations: DA reds, 5-HT oranges and yellows
   grey   patterns, classes and cells that no modulator reaches
-  cold   everything without STC (STP only, --no-stc)
+  cold   everything with STP only (no long-term plasticity, --no-stc)
   dashed the PRP block (lines); white, hatched bars with a dashed edge
   dotted STC without replay (lines); light orange bars
 
@@ -22,7 +22,7 @@ NONE = "#000000"                         # synapses between cells never presente
 
 WARM = "#d7301f"         # STC, control, any modulated condition
 WARM_LIGHT = "#fdae6b"   # STC without replay (bars)
-COLD = "#2c7fb8"         # no STC (STP only)
+COLD = "#2c7fb8"         # STP only
 COLD_SHADES = ("#08306b", "#1f78b4", "#41b6c4", "#7fcdbb", "#253494", "#5e81ac", "#2c7f7f", "#6a51a3")
 
 LS_PRP = (0, (4, 2))     # PRP block
@@ -56,6 +56,6 @@ def bar(ax, x, h, w, color, prp_block=False, **kw):
     return ax.bar(x, h, w, color=color, **kw)
 
 
-# Default line colours (per-seed curves and other unstyled lines) are warm, so blue keeps meaning "no STC".
+# Default line colours (per-seed curves and other unstyled lines) are warm, so blue keeps meaning "STP only".
 WARM_CYCLE = ("#7f0000", "#b2182b", "#d7301f", "#f4511e", "#fc8d59", "#fdae6b", "#8c2d04", "#e08214")
 __import__("matplotlib").rcParams["axes.prop_cycle"] = __import__("cycler").cycler(color=WARM_CYCLE)
