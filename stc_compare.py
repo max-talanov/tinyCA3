@@ -1,8 +1,8 @@
-"""Synapses with and without STC: STP against STC over time, and the weights during replay (report of 2026-11-20).
+"""Synapses with STC and with STP only: STP against STC over time, and the weights during replay (report of 2026-11-20).
 
 Runs (results/seeds/, all made by run_pilot.py --light, which records the probe synapses of run_pilot.PROBES):
   with STC     pilot_s{seed}.pkl          the calibrated pilot of the 2026-11-17 report, sections 5-7
-  without STC  pilot_s{seed}_nostc.pkl    --no-stc: P1 synapses with plastic = 0, so Tt = z = 0 and only the
+  STP only     pilot_s{seed}_nostc.pkl    --no-stc: P1 synapses with plastic = 0, so Tt = z = 0 and only the
                                           Tsodyks-Markram release (STP) changes the transmitted weight
 Seed 1 of the "with STC" run is rerun with probes (Figure 10); seeds 2-5 are the existing runs (Figure 11 uses only
 their pattern means and events).
@@ -11,7 +11,7 @@ Weight of one P1 synapse at presynaptic spike n, relative to the baseline NetCon
     W_n = s_state * (rel_n / U) * (1 + Tt(t_n) + z(t_n))
           s_state: 1 in encoding, replay_p1_scale (2.5) in replay blocks (brain-state switch, report section 4)
           rel_n / U: STP, the release of spike n relative to the first spike of a rested synapse (ms to s)
-          1 + Tt + z: STC, tag plus captured weight (minutes to hours); 1 without STC
+          1 + Tt + z: STC, tag plus captured weight (minutes to hours); 1 with STP only
 Writes results/fig_cmp_10_stp_stc.png, results/fig_cmp_11_replay.png and results/stc_compare.json.
 """
 import json
@@ -31,7 +31,7 @@ from stc import STCParams  # noqa: E402
 
 RES = RESULTS
 SEEDS = (1, 2, 3, 4, 5)
-STC_COL, STP_COL = WARM, COLD   # palette.py: with STC warm, without STC (STP only) cold
+STC_COL, STP_COL = WARM, COLD   # palette.py: with STC warm, STP only cold
 EPOCHS_H = (0.5, 1.5, 3.0, 6.0)
 ENC_ON_MS = {k: 300.0 + i * 2300.0 for i, k in enumerate(PATTERN_ORDER)}
 REPLAY_SCALE = CircuitParams().replay_p1_scale
@@ -118,7 +118,7 @@ def figure_10(stc, nostc, summary):
 
     # (a) one Λ encoding (3 bursts of 10 spikes at 100 Hz): STP inside each burst, STC between bursts
     ax = axes[0]
-    for blk, lab, col, mk in ((enc0, "without STC (STP only)", STP_COL, "s"), (enc, "with STC", STC_COL, "o")):
+    for blk, lab, col, mk in ((enc0, "STP only", STP_COL, "s"), (enc, "with STC", STC_COL, "o")):
         t, stp, stcf = spikes_of(blk, PA, U)
         m = (t > 250) & (t < 1500)
         ax.plot(t[m], (stp * stcf)[m], "-", color=col, lw=0.6, marker=mk, ms=2.5, label=lab)
@@ -145,7 +145,7 @@ def figure_10(stc, nostc, summary):
         ax.plot(enc["t"] / 1000, 1 + b["Tt"] + b["z"], color=PCOL[name], ls=ls, lw=1.2,
                 label=f"STC factor, {name} synapse")
     ax.plot(enc0["t"] / 1000, 1 + enc0[PA]["Tt"] + enc0[PA]["z"], color=STP_COL, lw=1.0,
-            label="STC factor without STC (= 1)")
+            label="STC factor, STP only (= 1)")
     ax.set_xlabel("time in encoding block (s)")
     ax.set_ylabel(f"W / w0 (dots: spikes of the {PA} synapse)")
     ax.set_title("encoding block, 0–14.1 s", fontsize=8)
@@ -153,7 +153,7 @@ def figure_10(stc, nostc, summary):
 
     # (c) one log time axis: STP is the spread of the spike dots, STC the slow line
     ax = axes[2]
-    for d, col, mk, lab in ((nostc, STP_COL, "s", "without STC"), (stc, STC_COL, "o", "with STC")):
+    for d, col, mk, lab in ((nostc, STP_COL, "s", "STP only"), (stc, STC_COL, "o", "with STC")):
         ts, ws = [], []
         for blk in d["probes"]:
             t, stp, stcf = spikes_of(blk, PA, U)
@@ -178,7 +178,7 @@ def figure_10(stc, nostc, summary):
     ins.set_title("STC factors, linear time", fontsize=6.5, pad=2)
     ins.text(8, 1.30, f"{PA}: DA, captured", color=STC_COL, fontsize=6, ha="right", va="bottom")
     ins.text(8, 1.01, f"{PC}: no PRPs, decays", color=PCOL[PC], fontsize=6, ha="right", va="bottom")
-    ax.axhline(1, color=STP_COL, lw=1.0, label="STC factor without STC")
+    ax.axhline(1, color=STP_COL, lw=1.0, label="STC factor, STP only")
     for e in EPOCHS_H:
         ax.axvspan(e * 3600, e * 3600 + 1800, color="#999", alpha=0.12, lw=0)
     ax.set_xscale("log")
@@ -202,7 +202,7 @@ def figure_10(stc, nostc, summary):
         ax.plot(tg, ws.mean(0), color=PCOL[k], lw=1.3, label=f"{k}, with STC")
     for sd in SEEDS:
         t, w = pattern_weight(summary["runs"][sd]["nostc"])
-        ax.plot(t, w[PA], color=STP_COL, lw=1.0, label="every pattern, without STC" if sd == 1 else None)
+        ax.plot(t, w[PA], color=STP_COL, lw=1.0, label="every pattern, STP only" if sd == 1 else None)
     for e in EPOCHS_H:
         ax.axvspan(e, e + 0.5, color="#999", alpha=0.12, lw=0)
     ax.axvspan(0, 1, ymin=0.96, ymax=1, color="#f4a582", lw=0)
@@ -227,7 +227,7 @@ def figure_11(summary):
         ax.fill_between(x, w.min(0), w.max(0), color=PCOL[k], alpha=0.2, lw=0)
         ax.plot(x, w.mean(0), color=PCOL[k], lw=1.2, marker=".", ms=2.5, label=k)
     w0 = np.array([at_events(runs[sd]["nostc"])[1][PA] for sd in SEEDS])
-    ax.plot(np.arange(w0.shape[1]), w0.mean(0), color=STP_COL, lw=1, label="all, without STC")
+    ax.plot(np.arange(w0.shape[1]), w0.mean(0), color=STP_COL, lw=1, label="all, STP only")
     for i, e in enumerate(EPOCHS_H):
         ax.axvline(20 * i - 0.5, color="k", lw=0.4)
         ax.text(20 * i + 10, 1.0, f"{e:g}–{e + 0.5:g} h", transform=ax.get_xaxis_transform(), ha="center",
@@ -242,7 +242,7 @@ def figure_11(summary):
     x = np.arange(len(PATTERN_ORDER))
     wbar = 0.27
     for j, (cond, col, hatch, lab) in enumerate((("stc", None, None, "with STC"),
-                                                 ("nostc", STP_COL, None, "without STC"),
+                                                 ("nostc", STP_COL, None, "STP only"),
                                                  ("chance_stc", "#d9d9d9", None, "chance (with STC)"))):
         if cond == "chance_stc":
             vals = np.array([[summary["counts"][sd]["stc"][k]["expected"] for k in PATTERN_ORDER] for sd in SEEDS])
@@ -261,7 +261,7 @@ def figure_11(summary):
     # (c) cells recruited per event
     ax = axes[2]
     bins = np.arange(0, 27) - 0.5
-    for cond, col, lab in (("nostc", STP_COL, "without STC"), ("stc", STC_COL, "with STC")):
+    for cond, col, lab in (("nostc", STP_COL, "STP only"), ("stc", STC_COL, "with STC")):
         n = np.concatenate([[e["n_active"] for e in runs[sd][cond]["events"]] for sd in SEEDS])
         ax.hist(n, bins, color=col, alpha=0.5, label=f"{lab} (median {np.median(n):g})")
     ax.set_xlabel("PYR active in the event")
