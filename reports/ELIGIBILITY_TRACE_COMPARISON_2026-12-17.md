@@ -26,6 +26,28 @@ Michele Migliore suggested comparing tinyCA3 with eligibility-trace models. An e
 
 ## 2. Summary
 
+**Table 0.** The five models and tinyCA3 at a glance. ✅ marks a feature the model has, 🟧 **None** one it lacks, 🟥 a point or abstract neuron. Processes of the 23 are counted with the rules of the [literature grades report](plasticity_literature_grades_2026-12-07.md) (a generic signed rule counts as U3 and D4a, a slow consolidated weight as U6, decay of an unconsolidated weight as D8), and coloured on the bio-plausibility scale: 🟥 0–1, 🟧 2–3, 🟨 4–6, 🟩 7–10. Both are our own assessment. Details are in Table 2.
+
+| Feature | Qian 2025 | Ralambomihanta 2025 | Wu & Maass 2025 | Fuchsberger 2022 | Milstein 2021 | tinyCA3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Compartmental neuron with Hodgkin–Huxley channels | 🟥 No: two-compartment rate unit | 🟥 No: artificial units | 🟥 No: binary units | 🟥 No: integrate-and-fire | 🟥 No: rate unit | ✅ |
+| Synaptic receptor currents (U1) | 🟧 **None** | 🟧 **None** | 🟧 **None** | 🟧 **None** | 🟧 **None** | ✅ AMPA, NMDA, GABA_A |
+| Short-term plasticity (U2, D1) | 🟧 **None** | 🟧 **None** | 🟧 **None** | 🟧 **None** | 🟧 **None** | ✅ Tsodyks–Markram |
+| Recurrent network | 🟧 **None**: feedforward | Recurrent only in RL agents | 🟧 **None**: feedforward | 🟧 **None**: feedforward, with readout feedback | 🟧 **None**: feedforward | ✅ CA3 all-to-all, 600 synapses |
+| Inhibition | ✅ feedforward and feedback | 🟧 **None** | 🟧 **None** | Lateral inhibition in readout | ✅ global feedback | ✅ 25 basket cells |
+| Eligibility trace and its lifetime | Seconds | 0.2–10 s; 2 min (retrograde) | −6 to +4 s window | 10 min | 0.86 s | 1.9 h (tag T̃) |
+| Neuromodulator as third factor | 🟧 **None** | 🟧 **None** | 🟧 **None** | ✅ dopamine | 🟧 **None** | ✅ DA and 5-HT |
+| Plateau or error as third factor | ✅ plateau | ✅ error, TD error | ✅ plateau | ✅ postsynaptic burst | ✅ plateau | 🟧 **None** |
+| Bidirectional (LTP and LTD) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Protein synthesis or PRPs | 🟧 **None** | 🟧 **None** | 🟧 **None** | In the experiment only | 🟧 **None** | ✅ PRP pool per cell |
+| Late phase or consolidation | ✅ cascade, 1 to 1,024 days | 🟧 **None** | 🟧 **None** | 🟧 **None** | 🟧 **None** | ✅ capture z, no decay |
+| Replay or reactivation | 🟧 **None** | 🟧 **None** | 🟧 **None** | Bursts stand for reactivation | 🟧 **None** | ✅ SWR-triggered, 80 events |
+| Fitted to data | ✅ own in vivo imaging | ML benchmarks only | Qualitative | ✅ own slice and in vivo data | ✅ 26 in vivo inductions | 🟧 **None** |
+| Time simulated | 8 days of laps | Training steps | No biological time | Trials of 2–2.5 s | Induction laps | 8 h |
+| Public code | On request | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Processes of the 23 | 🟨 4: U3, U6, D4a, D8 | 🟧 2: U3, D4a | 🟧 2: U3, D4a | 🟧 2: U3, D4a | 🟧 2: U3, D4a | 🟩 10: U1–U7, D1, D4a, D8 |
+| Bio-plausibility level | 🟧 2 | 🟥 0 | 🟥 0 | 🟥 1 | 🟧 2 | 🟨 4 |
+
 **Table 1.** The eligibility trace in each model, from shortest to longest.
 
 | Model | What sets the trace | Lifetime of the trace | What converts it | Conversion to a lasting weight |
@@ -66,6 +88,7 @@ Michele Migliore suggested comparing tinyCA3 with eligibility-trace models. An e
 | Replay, sleep | 🟧 **None** | 🟧 **None** | 🟧 **None** | Postsynaptic bursts stand for SWR reactivation | 🟧 **None** | SWR-triggered replay, 4 epochs of 20 events |
 | Time simulated | 8 days of 50 laps of 10 s | Training steps of 200–300 ms; delays 0.2–10 s, retrograde 2 min per layer | No biological time; up to 30,000 one-shot items | Trials of 2–2.5 s, 100 trials | Induction laps | 8 h in real time |
 | Validation | Own two-photon CA1 imaging in mice (6 + 9 mice), new versus familiar environment | MNIST, CIFAR-10, CartPole, LunarLander, MinAtar | BTSP window and place-field data (qualitative); capacity theory | Own slice experiments and in vivo calcium imaging in a reward task | Fitted to 26 inductions in 24 CA1 place cells | Numpy reference of the STC equations; pilot runs over 5 seeds |
+| Processes of the 23 (our assessment) | 🟨 4: U3, U6, D4a, D8 | 🟧 2: U3, D4a | 🟧 2: U3, D4a | 🟧 2: U3, D4a | 🟧 2: U3, D4a | 🟩 10: U1–U7, D1, D4a, D8 |
 | Bio-plausibility level (our assessment) | 🟧 2 | 🟥 0 | 🟥 0 | 🟥 1 | 🟧 2 | 🟨 4 |
 | Code | On request | [github.com/avecplezir/CET](https://github.com/avecplezir/CET) | [github.com/yjwu17/simpleBTSP](https://github.com/yjwu17/simpleBTSP) | [github.com/przemyslawj/dCA1-reactivations](https://github.com/przemyslawj/dCA1-reactivations) | [github.com/neurosutras/BTSP](https://github.com/neurosutras/BTSP) | [github.com/max-talanov/tinyCA3](https://github.com/max-talanov/tinyCA3) |
 
@@ -128,6 +151,7 @@ The results of [STC_EXTENDED_2026-11-30.md](STC_EXTENDED_2026-11-30.md), in the 
 - The selection is ours: the five most recent articles we found with a model and an explicit eligibility trace, from searches on 17 December 2026. A systematic search may find others.
 - Two of the five are preprints and not peer-reviewed (Qian 2025, Ralambomihanta 2025).
 - **Full-text coverage.** Fuchsberger 2022 and Manara 2025 were read in full (Europe PMC and NCBI). Milstein 2021 was read in its bioRxiv version (v2), whose equations are images; its parameter values are quoted from the text. Wu & Maass 2025 and Ralambomihanta 2025 were read in part verbatim and in part through a summary of the rest. For Qian 2025 the Methods were read only through a summary, so its network sizes and cascade parameters should be checked against the PDF.
+- The process counts of the five models (Tables 0 and 2) follow the counting rules of the literature grades report but are our own assessment. The Qian 2025 count assumes that its cascade both holds a consolidated weight (U6) and lets an unconsolidated one decay (D8); this rests on a summary of its Methods.
 - The bio-plausibility levels of the five models are our own assessment on the scale of the literature grades report; they are not added to its tables or counts.
 - tinyCA3 numbers are from seed 1 unless the table says 5 seeds.
 
