@@ -1,6 +1,6 @@
 # This project against the most bio-plausible plasticity models and Michele Migliore's recent work
 
-Dec 17, 2026 · Max Talanov · Moved out of [the literature grades report](../docs/plasticity_literature_grades_2026-12-07.md), where it was added on Dec 15, 2026, and extended from the two level-10 models to the five highest positions of Table 3a · Khan 2023 added after a full-text check · Models on Izhikevich point neurons excluded (Arslan 2026) · Table 1 restricted to models with a neuron (Chindemi 2022, Ecker 2025 and Li 2016 added); models without a neuron moved to Table 1b
+Dec 17, 2026 · Max Talanov · Moved out of [the literature grades report](plasticity_literature_grades_2026-12-07.md), where it was added on Dec 15, 2026, and extended from the two level-10 models to the five highest positions of Table 3a · Khan 2023 added after a full-text check · Models on Izhikevich point neurons excluded (Arslan 2026) · Table 1 restricted to models with a neuron (Chindemi 2022, Ecker 2025 and Li 2016 added); models without a neuron moved to Table 1b
 
 ## What this report compares
 
