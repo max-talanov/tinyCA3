@@ -187,6 +187,10 @@ class Circuit:
                 self.p1.append((pre, post, s))
         self.p1_pre = np.array([IDX[a] for a, _, _ in self.p1])
         self.p1_post = np.array([IDX[b] for _, b, _ in self.p1])
+        # sleep scaling factor s of every P1 synapse (plan of 2026-12-04, phase 1): W_eff = s * (1 + Tt + z). It
+        # acts on transmission only, through the NetCon weight; the calcium of the tag rule does not depend on it.
+        self.s = np.ones(len(self.p1))
+        self._replay = False
         # P2, P3
         for cid in CELL_IDS:
             self._nc(self.pyr[cid]["soma"], self._syn(self.bc[cid]["soma"], 0.5, nmda=False), p.w_pb, p.d_pb)
@@ -287,9 +291,19 @@ class Circuit:
         replay_p1_scale (recurrent collaterals released from the cholinergic suppression they are under during
         encoding; Hasselmo et al. 1995, unverified) and P3 x replay_inh_scale. Learning is in units of w0, so the
         stored T and z are not changed by the switch."""
-        for nc in self.p1_nc:
-            nc.weight[0] = self.p.w0 * (self.p.replay_p1_scale if replay else 1.0)
+        self._replay = replay
+        self._apply_p1_weights()
         self.set_inhibition_scale(self.p.replay_inh_scale if replay else 1.0)
+
+    def _apply_p1_weights(self):
+        base = self.p.w0 * (self.p.replay_p1_scale if self._replay else 1.0)
+        for nc, si in zip(self.p1_nc, self.s):
+            nc.weight[0] = base * si
+
+    def set_scaling(self, s):
+        """Set the sleep scaling factor s of every P1 synapse (array, one per synapse; 1 = no scaling)."""
+        self.s = np.asarray(s, dtype=float).copy()
+        self._apply_p1_weights()
 
     def set_inhibition_scale(self, scale):
         """Brain-state switch: P3 (BC -> PYR) weight = scale * w_bp. 1 during encoding; the replay state uses

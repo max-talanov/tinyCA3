@@ -35,6 +35,7 @@ import numpy as np
 
 from circuit import (CELL_IDS, LAYOUT, MOD_PATTERN, PATTERN_ORDER, PATTERNS, PROBES, RESULTS, Circuit, CircuitParams,
                      class_synapse_masks, pattern_synapse_mask)
+import downscale
 from stc import MOD_CELLS, ModPulse, STCParams, advance, modulator_at
 
 OUT = RESULTS
@@ -87,6 +88,11 @@ def main():
                     help="with --light: also keep the spikes and voltages (1 ms, float32) of encoding and of every event, "
                          "the 5-ms tag trace of encoding, and 1 + Tt + z of every synapse before and after each event "
                          "(suffix _trace; extended report of 2026-11-27)")
+    ap.add_argument("--downscale", type=float, default=0.0,
+                    help="phase 1b of docs/replay_plasticity_plan_2026-12-04.md: after each replay event, scale the "
+                         "P1 synapses whose presynaptic cell fired and postsynaptic cell did not by (1 - eta) per "
+                         "presynaptic spike, toward --s-min (downscale.py). 0 = off (suffix _ds<eta>)")
+    ap.add_argument("--s-min", type=float, default=0.75, help="floor of the sleep scaling factor s")
     ap.add_argument("--no-stc", action="store_true",
                     help="STP only: P1 synapses with plastic = 0 (no tag, no capture), everything else unchanged")
     args = ap.parse_args()
@@ -158,7 +164,7 @@ def main():
         pulses = [p for p in pulses if p.source != "DA"]
 
     # --- slow dynamics and replay ------------------------------------------------------------------------------
-    slow = dict(t=[], Tt=[], z=[], P=[], G=[], M_DA=[], M_5HT=[])
+    slow = dict(t=[], Tt=[], z=[], P=[], G=[], M_DA=[], M_5HT=[], s=[])
     G = None
 
     def log(t, Tt_, z_, P_, G_=None):
@@ -171,6 +177,7 @@ def main():
             slow["G"].append(np.zeros_like(P_) if G_ is None else G_.copy())
             slow["M_DA"].append(src["DA"])
             slow["M_5HT"].append(src["5-HT"])
+            slow["s"].append({k: float(circ.s[m].mean()) for k, m in masks.items()})
 
     log(t_s, Tt, z, P)
     snapshots = {"end of encoding": (t_s, (Tt + z).copy())}
@@ -187,12 +194,15 @@ def main():
         circ.set_state(replay=True)                     # replay state
         set_girk(args.ht_girk if modulator_at(pulses, t_s)[1]["5-HT"] > 0 else 0.0)
         circ.schedule_swr(SWR_AT_MS, event=block)
-        w_before = (1.0 + Tt + z).astype(np.float32)
+        w_before = (circ.s * (1.0 + Tt + z)).astype(np.float32)        # W = s (1 + Tt + z); s = 1 without --downscale
         r = circ.run_block(EVENT_MS, Tt, z, P, block=block)
         grab_probes(t_s, "replay")
         circ.clear_schedules()
         block += 1
         Tt, z = r["Tt"], r["z"]
+        if args.downscale > 0:
+            s_new, _ = downscale.update(circ.s, r["spikes"], circ.p1_pre, circ.p1_post, args.downscale, args.s_min)
+            circ.set_scaling(s_new)
         win = lambda st: np.any((st > SWR_AT_MS - 5) & (st < EVENT_MS - 10))
         active = {cid for cid in CELL_IDS if win(r["spikes"][("PYR", cid)])}
         frac = {k: len(active & set(PATTERNS[k])) / len(PATTERNS[k]) for k in PATTERN_ORDER}
@@ -203,7 +213,7 @@ def main():
         elif args.trace:
             ev.update(spikes={k: v.astype(np.float32) for k, v in r["spikes"].items()},
                       v={k: v[::2].astype(np.float32) for k, v in r["v"].items()}, t=r["t"][::2].astype(np.float32),
-                      W_before=w_before, W_after=(1.0 + Tt + z).astype(np.float32))
+                      W_before=w_before, W_after=(circ.s * (1.0 + Tt + z)).astype(np.float32))
         events.append(ev)
         if args.replay_da > 0 and MOD_PATTERN["DA"] in replayed and len(active) < 23:
             pulses.append(ModPulse("DA", t_s, 60.0 * args.replay_da, args.replay_da_amp))
@@ -231,6 +241,8 @@ def main():
             suffix += f"_mf{args.mf_5ht:g}"
         if args.ht_girk > 0:
             suffix += "_girk"
+        if args.downscale > 0:
+            suffix += f"_ds{args.downscale:g}" + (f"_smin{args.s_min:g}" if args.s_min != 0.75 else "")
         if args.trace:
             suffix += "_trace"
         name = OUT / "seeds" / f"pilot_s{args.seed}{suffix}.pkl"
@@ -239,7 +251,8 @@ def main():
                              pulses=[p.__dict__ for p in pulses], slow_t=np.array(slow["t"]),
                              slow_Tt=slow["Tt"], slow_z=slow["z"], slow_P=np.array(slow["P"]),
                              slow_G=np.array(slow["G"]), gate=args.gate, events=events,
-                             z_final=z, Tt_final=Tt, snapshots=snapshots, masks=masks,
+                             z_final=z, Tt_final=Tt, s_final=circ.s.copy(), slow_s=slow["s"],
+                             downscale=args.downscale, s_min=args.s_min, snapshots=snapshots, masks=masks,
                              p1_pre=circ.p1_pre, p1_post=circ.p1_post, params=cp.__dict__, no_stc=args.no_stc, prp_block=args.prp_block, mod_min=args.mod_min, ht_girk=args.ht_girk, mf_5ht=args.mf_5ht,
                              probes=probes, probe_pairs=PROBES, U=float(circ.p1[0][2].U),
                              enc=(dict(t=enc["t"][::2].astype(np.float32), enc_on=enc_on, t_enc_ms=t_enc_ms,
