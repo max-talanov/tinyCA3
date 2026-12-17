@@ -1,6 +1,6 @@
 # How far the literature has gone with each plasticity process
 
-Dec 7, 2026 · Max Talanov · Updated Dec 9, 2026: every citation checked in PubMed with its abstract read, a joint-breadth grade added, and grades from papers since 2012 only · Updated Dec 12, 2026: processes counted per single model, checked in full text · Updated Dec 15, 2026: citations linked, neuron and plasticity models added to Table 3, Arslan 2026 checked in its preprint, bio-plausibility scale and Table 3a added, comparison of the two level-10 models with this project and with recent work of Michele Migliore · Updated Dec 17, 2026: the comparison moved to [a separate report](plasticity_model_comparison_2026-12-17.md); Khan 2023 checked in full text, 4 → 3 processes, so it leaves Tables 3 and 3a; Yeung 2004, Ziegler 2015 and Wei 2016 checked in full text, so every model in Table 3 is now counted from its full text
+Dec 7, 2026 · Max Talanov · Updated Dec 9, 2026: every citation checked in PubMed with its abstract read, a joint-breadth grade added, and grades from papers since 2012 only · Updated Dec 12, 2026: processes counted per single model, checked in full text · Updated Dec 15, 2026: citations linked, neuron and plasticity models added to Table 3, Arslan 2026 checked in its preprint, bio-plausibility scale and Table 3a added, comparison of the two level-10 models with this project and with recent work of Michele Migliore · Updated Dec 17, 2026: the comparison moved to [a separate report](../reports/plasticity_model_comparison_2026-12-17.md); Khan 2023 checked in full text, 4 → 3 processes, so it leaves Tables 3 and 3a; Yeung 2004, Ziegler 2015 and Wei 2016 checked in full text, so every model in Table 3 is now counted from its full text
 
 ## What this report grades
 
@@ -221,7 +221,7 @@ The strict partners from 2012 on are U1, U2, U4, U5, U6, U7, D1, D4a, D4b, D7 fo
 
 ## Comparison with this project
 
-The comparison of this project with the level-10 models and with Michele Migliore's recent work, added here on 15 December 2026, is now a separate report, extended to the five highest positions of Table 3a: [plasticity_model_comparison_2026-12-17.md](plasticity_model_comparison_2026-12-17.md).
+The comparison of this project with the level-10 models and with Michele Migliore's recent work, added here on 15 December 2026, is now a separate report, extended to the five highest positions of Table 3a: [plasticity_model_comparison_2026-12-17.md](../reports/plasticity_model_comparison_2026-12-17.md).
 
 ## What the PubMed check changed
 
