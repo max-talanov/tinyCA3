@@ -1,0 +1,50 @@
+Check, 20 x 1Pre2Post10 at 20 Hz: exact Tt = -0.06192; Euler reference extreme -0.06191, end -0.06191
+Rule: c_pre=0.6, c_post=0.1655, tau_c=48.8 ms, theta_d=1.2, theta_p=3.0, tag threshold 0.2
+
+[A] Tigaret et al. 2016 protocols (Rodrigues Fig. 3g)
+protocol         reps@Hz  experiment   tinyCA3 %  tagged
+1Pre1Post10        300@5          NC         0.0      no
+1Pre2Post10        300@5         LTP         0.0      no
+1Pre2Post50        300@5         LTP         0.0      no
+2Post1Pre50        300@5          NC         0.0      no
+2Pre10             300@5          NC         0.0      no
+2Pre50             900@3         LTD         0.0      no
+
+[B] 1Pre2Post(delay) at 5 Hz (Rodrigues Fig. 3h-i): % change
+   100 reps: -100:0 -80:0 -60:0 -40:0 -20:0 +0:0 +20:0 +40:0 +60:0 +80:0 +100:0
+   300 reps: -100:0 -80:0 -60:0 -40:0 -20:0 +0:0 +20:0 +40:0 +60:0 +80:0 +100:0
+   600 reps: -100:0 -80:0 -60:0 -40:0 -20:0 +0:0 +20:0 +40:0 +60:0 +80:0 +100:0
+   900 reps: -100:0 -80:0 -60:0 -40:0 -20:0 +0:0 +20:0 +40:0 +60:0 +80:0 +100:0
+  1200 reps: -100:0 -80:0 -60:0 -40:0 -20:0 +0:0 +20:0 +40:0 +60:0 +80:0 +100:0
+
+[C] Dudek & Bear 1992, 900 pulses (Rodrigues Fig. 4e: LTD at 3-5 Hz, ~0 at 1 and 10 Hz, LTP at 50 Hz)
+    Hz  pre only %  pre + BaP@10ms %
+   0.5         0.0               0.0
+     1         0.0               0.0
+     2         0.0               0.0
+     3         0.0               0.0
+     5         0.0               0.0
+    10         0.0               0.0
+    20         0.0               0.0
+    30       -18.2             -98.6
+    50       -99.9             -99.9
+
+[D] Inglebert 2020 STDP, 0.3 Hz (data: none/LTD at 1.3-1.8 mM Ca, bidirectional at 3 mM)
+  -100:0.0 -90:0.0 -80:0.0 -70:0.0 -60:0.0 -50:0.0 -40:0.0 -30:0.0 -20:0.0 -10:0.0 +0:0.0 +10:0.0 +20:0.0 +30:0.0 +40:0.0 +50:0.0 +60:0.0 +70:0.0 +80:0.0 +90:0.0 +100:0.0
+  1Pre1Post10 x100 vs Hz: 0.1:0.0 0.3:0.0 0.5:0.0 1:0.0 2:0.0 3:0.0 5:0.0 10:0.0
+
+[E] Poisson pre x post, 10 s, mean of 20 (Rodrigues Fig. 7h: LTP only, rises with pre rate, peaks at post 10 Hz)
+  post\pre    0.5    1.0    2.0    5.0   10.0   20.0   40.0
+       0.5    0.0   -0.0   -0.0   -0.7   -5.5  -32.6  -76.8
+       1.0    0.0    0.0   -0.0   -0.7   -5.4  -34.5  -74.5
+       2.0   -0.0    0.0   -0.1   -0.5   -5.9  -35.8  -74.5
+       5.0    0.0   -0.0   -0.1   -0.8   -6.3  -35.3  -75.4
+      10.0    0.0   -0.0   -0.1   -1.6   -7.7  -37.3  -72.2
+      20.0   -0.0   -0.0   -0.3   -2.4  -12.1  -49.8  -77.9
+      40.0   -0.2   -0.7   -1.4   -6.7  -23.6  -64.5  -74.1
+
+[F] Jitter on Tigaret protocols (Rodrigues Fig. 7a: doublet protocols converge at sigma = 50 ms)
+  1Pre1Post10  s0:0 s5:0 s10:0 s20:0 s30:0 s50:-0
+  1Pre2Post10  s0:0 s5:0 s10:0 s20:0 s30:0 s50:-0
+  1Pre2Post50  s0:0 s5:0 s10:0 s20:0 s30:0 s50:-0
+  2Post1Pre50  s0:0 s5:0 s10:0 s20:0 s30:0 s50:-0
