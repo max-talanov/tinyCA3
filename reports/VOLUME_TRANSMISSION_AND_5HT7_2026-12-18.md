@@ -18,6 +18,7 @@ the neuromodulator implementation and measures what each fix costs. The circuit 
 | 6 | Is the capture real? | **Yes.** Under the PRP block every class returns to w₀ (1.00) and every twin difference is ≤ 0.002, so the 1.32 in the former controls is capture, not a tag artefact |
 | 7 | What does 5-HT7 change? | **Almost nothing in the weights** (≤ 0.01 on every class, inside the seed range), because it opposes 5-HT1A: GIRK gives −4.3 mV, the Ih shift +2.0 mV. It does change encoding slightly: under volume the two currents act in every cell, and the net effect lowers the = tag from 0.452 to 0.419 |
 | 8 | Why keep it then? | It removes the receptor contradiction and names a sourced pathway, at no cost in free parameters: the +5 mV shift is the measured value, not a fit |
+| 9 | Do the receptors ever separate? | **Yes, at 5% drive onto the + cells** (section 2.6). 5-HT1A alone lowers X→+ by 0.041 at 8 h (5/5 seeds), 5-HT7 alone by 0.007, but the two together give +0.006 — not the sum of the single effects. A prediction: co-applying the two agonists should not add |
 
 Runs: layout B, 5 seeds × {control, PRP block} × {volume, volume + both 5-HT receptors} = 20 runs, plus the
 5-seed pattern-reach runs of 2026-11-30 as the baseline. DA and 5-HT released for 10 min at encoding, synthesis
@@ -158,6 +159,65 @@ hyperpolarizing GIRK dominates. X is presented at 0.3 s, before 5-HT begins, so 
 This is a genuine prediction of the volume reading: a 5-HT release suppresses the tagging of whatever is encoded
 during it, across the whole network, not only in a chosen pattern.
 
+## 2.6 The weak-drive regime: where the two receptors separate
+
+Section 2.5 found the receptors indistinguishable at the calibrated drive. The [weak-drive
+report](SEROTONIN_WEAK_DRIVE_2026-11-27.md) had already shown that the GIRK current only acts when the mossy-fibre
+drive onto the + cells is cut to 5%, so that is where 5-HT7 should be tested against it. `weak_drive_sweep.py
+--volume` re-runs the encoding sweep over the four receptor combinations and both reaches (56 runs, seed 1), and
+20 further 8-h runs give the weights (scale 0.05, 5 seeds × 4 combinations).
+
+![Three panels. (a) tag of X→+ at the end of encoding against the mossy-fibre scale, four receptor combinations: the curves coincide down to scale 0.1 and separate only at 0.05, where 5-HT1A alone drops to 0.428 while both receptors together reach 0.470. (b) W of X→+ at 8 h for the four combinations, one line per seed plus the mean: every seed makes the same V, down at 5-HT1A only and back up with both. (c) paired change at 8 h against no receptors per class: 5-HT1A lowers X→+ by 0.041 and raises = by 0.024, 5-HT7 alone is small and negative, and both together are positive on X→+.](../results/layout_B/fig_weak_drive_vol.png)
+
+**Figure W2.** `weak_drive_vol_fig.py`, from `weak_drive_sweep_vol.json` and the 20 runs at scale 0.05.
+
+**They separate, and they are not additive.** Tag of X→+ at the end of encoding, scale 0.05, volume reach:
+
+| Receptors | tag | vs none |
+| --- | --- | --- |
+| none | 0.457 | — |
+| 5-HT1A only | 0.428 | −0.029 |
+| 5-HT7 only | 0.456 | −0.001 |
+| both | 0.470 | **+0.013** |
+
+The 5-HT1A value reproduces the earlier report exactly (0.457 → 0.428). 5-HT7 alone does nothing, as 5-HT1A does
+nothing at the calibrated drive: +2.0 mV cannot move a cell driven at 100 Hz. But the two together land at 0.470,
+*above* the no-receptor case and 0.042 above 5-HT1A alone. The sum of the single effects would be −0.030.
+
+The difference survives to the lasting weight. W of X→+ at 8 h, mean of 5 seeds, with the paired change against no
+receptors and how many seeds share its sign:
+
+| Receptors | X | + | X→+ | = | ‖ |
+| --- | --- | --- | --- | --- | --- |
+| none | 1.5066 | 0.9980 | 1.4369 | 1.3889 | 1.4373 |
+| 5-HT1A only | 1.4990 | 0.9984 | **1.3964** | 1.4124 | 1.4478 |
+| 5-HT7 only | 1.5018 | 0.9981 | 1.4300 | 1.3787 | 1.4225 |
+| both | 1.5078 | 0.9983 | **1.4425** | 1.4077 | 1.4463 |
+| Δ, 5-HT1A only | −0.0076 (5/5) | +0.0004 | **−0.0405 (5/5)** | +0.0235 (5/5) | +0.0105 (5/5) |
+| Δ, 5-HT7 only | −0.0048 (5/5) | +0.0000 | −0.0069 (5/5) | −0.0103 (5/5) | −0.0148 (3/5) |
+| Δ, both | +0.0012 (3/5) | +0.0002 | **+0.0056 (3/5)** | +0.0187 (4/5) | +0.0090 (5/5) |
+
+The 5-HT1A loss of −0.0405 reproduces the −0.044 of the earlier report under the pattern reach, so moving to volume
+transmission does not change that result. What is new is that adding 5-HT7 removes it: −0.0405 becomes +0.0056, and
+every one of the 5 seeds makes the same V in Figure W2b.
+
+**Reading this honestly.** Two cautions. First, the "both" column is a reversal of sign but a small effect
+(+0.0056, and only 3 of 5 seeds share the sign, against 5 of 5 for the 5-HT1A loss); what is solid is that it
+differs from 5-HT1A alone, not that it is above zero. Second, the non-additivity is a property of this cell's
+dynamics, not a measured interaction: 5-HT1A moves the cell to where the Ih shift has leverage, since I_h is far
+from its midpoint at rest and the hyperpolarization brings it closer. No experiment checked here reports the two
+receptors applied together, so this is a prediction, and a testable one — co-applying a 5-HT7 agonist with a 5-HT1A
+agonist should not give the sum of the single effects.
+
+**+ and +→X stay at w₀** (0.998) in every combination, because at this drive the + tags are LTD tags (−0.109) and
+too small for the capture threshold, as the earlier report found. The receptors act on X→+ — synapses *onto* the
+weakly driven + cells from the strongly driven X cells — not on the + synapses themselves.
+
+**What volume transmission adds here** is the effect on = and ‖, which the pattern reach could not produce at all:
+5-HT1A raises them by 0.024 and 0.011 (5/5 seeds), and 5-HT7 lowers them by 0.010 and 0.015. Under volume these
+cells carry the receptors while they are being encoded, so a 5-HT release reshapes the tags of patterns that have
+nothing to do with 5-HT.
+
 ## 3. Bio-plausibility after the change
 
 | Component | Before | After |
@@ -176,9 +236,9 @@ always arrives at encoding.
 
 ## 4. What to do next
 
-1. **Re-run the 5-HT weak-drive sweep under volume.** The GIRK current only mattered at 5% drive
-   ([report of 2026-11-27](SEROTONIN_WEAK_DRIVE_2026-11-27.md)). With 5-HT7 opposing it, that regime is where the
-   two receptors should separate, and it is the cheapest test of whether naming the receptor buys anything.
+1. ~~Re-run the 5-HT weak-drive sweep under volume.~~ **Done, section 2.6.** The receptors do separate there, and
+   non-additively. Next: a drive sweep between 0.05 and 0.1 to find where the interaction begins, and the same grid
+   with the 5-HT1A I_h shift (−5 mV) added, since that is the part of 5-HT1A left out.
 2. **Give 5-HT7 the sAHP mechanism**, which means giving the pyramidal cell Ca²⁺ and Ca²⁺-activated K⁺ channels.
    That is the CA3 measurement, and the cell is a Bezaire CA1 placeholder anyway — the basket cell already carries
    `ch_CavN`, `ch_CavL`, `ch_KCaS` and `ch_KvCaB`, so the mechanisms are present in the project.
