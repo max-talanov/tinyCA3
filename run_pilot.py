@@ -23,6 +23,10 @@ Usage: .venv/bin/python run_pilot.py                      (seed 1, full output f
             synthesis trigger that decays with 30 min; results/seeds/pilot_s3_mod10_gate30.pkl)
        .venv/bin/python run_pilot.py --seed 3 --light --replay-da 10   (VTA mode: an event that replays the DA pattern
             releases DA onto its cells for 10 min; algorithm doc section 2.6, McNamara et al. 2014 via S&A Ch. 14)
+       .venv/bin/python run_pilot.py --seed 3 --light --mod-min 10 --gate 30 --volume   (volume transmission: DA and
+            5-HT reach every pyramidal cell, so only the tags make capture specific)
+       .venv/bin/python run_pilot.py --seed 3 --light --mod-min 10 --gate 30 --volume --ht-girk 6e-5 --ht7-ih 5
+            (both 5-HT receptors: 5-HT1A -> Kir3 and 5-HT7 -> cAMP -> Ih, +5 mV; Bickmeyer et al. 2002)
 The pattern layout is set by TINYCA3_LAYOUT (circuit.py, default B); output goes to circuit.RESULTS.
 The seed sets the background noise, the sparse trigger wiring (P8) and the trigger subsets of every event.
 """
@@ -36,7 +40,7 @@ import numpy as np
 from circuit import (CELL_IDS, LAYOUT, MOD_PATTERN, PATTERN_ORDER, PATTERNS, PROBES, RESULTS, Circuit, CircuitParams,
                      class_synapse_masks, pattern_synapse_mask)
 import downscale
-from stc import MOD_CELLS, ModPulse, STCParams, advance, modulator_at
+from stc import MOD_CELLS, VOLUME_CELLS, ModPulse, STCParams, advance, modulator_at
 
 OUT = RESULTS
 T_END_S = 8 * 3600.0
@@ -82,6 +86,17 @@ def main():
     ap.add_argument("--ht-girk", type=float, default=0.0,
                     help="5-HT1A -> Kir3 (GIRK) conductance (S/cm2) on the pyramidal cells 5-HT reaches, on while 5-HT "
                          "is present; 6e-5 gives the measured 4.3 mV hyperpolarization (neuron/ch_GIRK.mod, Johnston et al. 2014). 0 = off")
+    ap.add_argument("--volume", action="store_true",
+                    help="volume transmission: DA and 5-HT reach every pyramidal cell instead of the cells of their "
+                         "own pattern. Tagging is unchanged, so only the tags make capture specific. Receptor "
+                         "currents (--ht-girk, --ht7-ih) then act in every pyramidal cell too (suffix _vol)")
+    ap.add_argument("--ht7-ih", type=float, default=0.0,
+                    help="5-HT7 -> cAMP -> Ih: depolarizing shift (mV) of the ch_HCNp activation curve in the cells "
+                         "5-HT reaches, while 5-HT is present. 5 mV is the measured shift (Bickmeyer et al. 2002, "
+                         "Eur J Neurosci 16:209). 0 = off (suffix _ht7)")
+    ap.add_argument("--kappa-5ht", type=float, default=1.0,
+                    help="gain of 5-HT (through 5-HT7) on the synthesis trigger, kept apart from kappa_DA "
+                         "(architecture doc Eq. 2); 1 = the same gate as DA")
     ap.add_argument("--mf-5ht", type=float, default=1.0,
                     help="mossy-fibre weight onto the 5-HT cells x this (weaker encoding of +; 1 = calibrated drive)")
     ap.add_argument("--trace", action="store_true",
@@ -98,7 +113,8 @@ def main():
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     cp, sp = CircuitParams(seed=args.seed, mf_scale_5ht=args.mf_5ht), STCParams(alpha_P=0.0 if args.prp_block else 1.0,
-                                                         tau_G_min=args.gate)
+                                                         tau_G_min=args.gate,
+                                                         kappa={"DA": 1.0, "5-HT": args.kappa_5ht})
     circ = Circuit(cp)
     n = len(circ.p1)
     post_idx = circ.p1_post
@@ -124,12 +140,21 @@ def main():
                                      {name: {var: np.array(v) for var, v in rec.items()}
                                       for name, rec in probe_rec.items()}))
     Tt, z, P = np.zeros(n), np.zeros(n), np.zeros(len(CELL_IDS))
-    ht_segs = [seg for cid in MOD_CELLS["5-HT"] for key in ("soma", "dend") for seg in circ.pyr[cid][key]]
+    REACH = "volume" if args.volume else "pattern"
+    ht_cells = VOLUME_CELLS if args.volume else MOD_CELLS["5-HT"]
+    ht_segs = [seg for cid in sorted(ht_cells) for key in ("soma", "dend") for seg in circ.pyr[cid][key]]
+    HCN_VHALFL = -90.0                      # ch_HCNp default (params/Bezaire template); 5-HT7 shifts it up
 
     def set_girk(g):
-        """5-HT1A -> Kir3 on the 5-HT cells (pyramidal only: Johnston et al. 2014 found none in PV basket cells)."""
+        """5-HT1A -> Kir3 on the cells 5-HT reaches (pyramidal only: Johnston et al. 2014 found none in PV basket
+        cells)."""
         for seg in ht_segs:
             seg.ch_GIRK.gmax = g
+
+    def set_ht7(shift):
+        """5-HT7 -> cAMP -> Ih: depolarizing shift of the ch_HCNp activation curve (Bickmeyer et al. 2002)."""
+        for seg in ht_segs:
+            seg.ch_HCNp.vhalfl = HCN_VHALFL + shift
 
     # --- encoding (one online block) ---------------------------------------------------------------------------
     enc_on = {k: ENC_START_MS + i * ENC_STEP_MS for i, k in enumerate(PATTERN_ORDER)}
@@ -141,16 +166,19 @@ def main():
         vec.record(s._ref_Tt, 5.0)
     t0 = time.time()
     circ.set_state(replay=False)                        # encoding state
-    girk_play = []
-    if args.ht_girk > 0:                                # step on at the 5-HT onset (encoding of its pattern)
-        t_ht = enc_on[MOD_PATTERN["5-HT"]]
+    recep_play = []
+    t_ht = enc_on[MOD_PATTERN["5-HT"]]                  # step on at the 5-HT onset (encoding of its pattern)
+    for kind, base, on in (("girk", 0.0, args.ht_girk), ("ht7", HCN_VHALFL, HCN_VHALFL + args.ht7_ih)):
+        if (args.ht_girk if kind == "girk" else args.ht7_ih) <= 0:
+            continue
         for seg in ht_segs:
-            tv, gv = h.Vector([0.0, t_ht]), h.Vector([0.0, args.ht_girk])
-            gv.play(seg._ref_gmax_ch_GIRK, tv, 0)
-            girk_play.append((tv, gv))
+            tv, gv = h.Vector([0.0, t_ht]), h.Vector([base, on])
+            gv.play(seg._ref_gmax_ch_GIRK if kind == "girk" else seg._ref_vhalfl_ch_HCNp, tv, 0)
+            recep_play.append((tv, gv))
     enc = circ.run_block(t_enc_ms, Tt, z, P, block=0)
-    for _, gv in girk_play:
+    for _, gv in recep_play:
         gv.play_remove()
+    set_ht7(0.0)                                        # Vector.play leaves the last value in place
     circ.clear_schedules()
     print(f"encoding block {t_enc_ms / 1000:.1f} s simulated in {time.time() - t0:.0f} s", flush=True)
     grab_probes(0.0, "encoding")
@@ -159,7 +187,7 @@ def main():
         v.play_remove()
     Tt, z = enc["Tt"], enc["z"]
     t_s = t_enc_ms / 1000.0
-    pulses = [ModPulse(m, enc_on[k] / 1000.0, 60.0 * args.mod_min) for m, k in MOD_PATTERN.items()]
+    pulses = [ModPulse(m, enc_on[k] / 1000.0, 60.0 * args.mod_min, reach=REACH) for m, k in MOD_PATTERN.items()]
     if args.no_encoding_da:
         pulses = [p for p in pulses if p.source != "DA"]
 
@@ -192,7 +220,9 @@ def main():
         if args.no_replay:
             continue
         circ.set_state(replay=True)                     # replay state
-        set_girk(args.ht_girk if modulator_at(pulses, t_s)[1]["5-HT"] > 0 else 0.0)
+        ht_on = modulator_at(pulses, t_s)[1]["5-HT"] > 0
+        set_girk(args.ht_girk if ht_on else 0.0)
+        set_ht7(args.ht7_ih if ht_on else 0.0)
         circ.schedule_swr(SWR_AT_MS, event=block)
         w_before = (circ.s * (1.0 + Tt + z)).astype(np.float32)        # W = s (1 + Tt + z); s = 1 without --downscale
         r = circ.run_block(EVENT_MS, Tt, z, P, block=block)
@@ -216,7 +246,7 @@ def main():
                       W_before=w_before, W_after=(circ.s * (1.0 + Tt + z)).astype(np.float32))
         events.append(ev)
         if args.replay_da > 0 and MOD_PATTERN["DA"] in replayed and len(active) < 23:
-            pulses.append(ModPulse("DA", t_s, 60.0 * args.replay_da, args.replay_da_amp))
+            pulses.append(ModPulse("DA", t_s, 60.0 * args.replay_da, args.replay_da_amp, reach=REACH))
             ev["da"] = True
         print(f"t={t_s / 3600:.2f} h  active {len(active):2d}  replayed {replayed}", flush=True)
         if abs(t_s - EPOCHS_H[1] * 3600.0 - (N_EVENTS - 1) * EVENT_GAP_S) < 1:
@@ -239,8 +269,14 @@ def main():
             suffix = f"_mod{args.mod_min:g}" + suffix
         if args.mf_5ht != 1.0:
             suffix += f"_mf{args.mf_5ht:g}"
+        if args.volume:
+            suffix += "_vol"
         if args.ht_girk > 0:
             suffix += "_girk"
+        if args.ht7_ih > 0:
+            suffix += "_ht7"
+        if args.kappa_5ht != 1.0:
+            suffix += f"_k{args.kappa_5ht:g}"
         if args.downscale > 0:
             suffix += f"_ds{args.downscale:g}" + (f"_smin{args.s_min:g}" if args.s_min != 0.75 else "")
         if args.trace:
@@ -254,6 +290,7 @@ def main():
                              z_final=z, Tt_final=Tt, s_final=circ.s.copy(), slow_s=slow["s"],
                              downscale=args.downscale, s_min=args.s_min, snapshots=snapshots, masks=masks,
                              p1_pre=circ.p1_pre, p1_post=circ.p1_post, params=cp.__dict__, no_stc=args.no_stc, prp_block=args.prp_block, mod_min=args.mod_min, ht_girk=args.ht_girk, mf_5ht=args.mf_5ht,
+                             reach=REACH, ht7_ih=args.ht7_ih, kappa=dict(sp.kappa),
                              probes=probes, probe_pairs=PROBES, U=float(circ.p1[0][2].U),
                              enc=(dict(t=enc["t"][::2].astype(np.float32), enc_on=enc_on, t_enc_ms=t_enc_ms,
                                        spikes={k: v.astype(np.float32) for k, v in enc["spikes"].items()},

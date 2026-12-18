@@ -85,6 +85,10 @@ def build_pyr(p: PyrParams = PyrParams(), name="pyr"):
             seg.ch_HCNp.e = b["e_hcn"]
     for seg in dend:
         seg.ch_Navp.ar2 = 0.8
+    # ch_HCNp.vhalfl is the 5-HT7 target: 5-HT7 is Gs-coupled, and the cAMP it makes shifts the Ih activation curve
+    # about +5 mV (Bickmeyer et al. 2002, Eur J Neurosci 16:209, mouse CA1). run_pilot.py --ht7-ih applies the shift
+    # while 5-HT is present. The sAHP that 5-HT7 reduces in CA3 (Bacon & Beck 2000) cannot be modelled here: this
+    # pyramidal cell carries no Ca2+ or Ca2+-activated K+ channels, so it has no sAHP.
     for sec in (soma, dend):                       # 5-HT1A -> Kir3 (GIRK); off until 5-HT switches it on (run_pilot)
         sec.insert("ch_GIRK")
         for seg in sec:

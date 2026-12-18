@@ -145,7 +145,9 @@ DG selects six patterns on the 5 × 5 grid (Table 3, Figure 3), read cell by cel
 | =→‖, ‖→= | 60 + 60 | Pattern 6 (co-activity); patterns 3 and 4 (presynaptic firing alone) | X→+, +→X |
 | none: (X ∪ +) ↔ (= ∪ ‖) | 144 + 144 | No co-activity; presynaptic firing alone (calcium rule, c_pre = 1) | — |
 
-**Mapping of the modulators.** DA modulates the X pattern (panel EC1) and 5-HT the + pattern (panel EC2), as drawn in the figure. Pattern 5 contains both and receives both modulators; a synapse in it gets the modulator of its postsynaptic cell.
+**Mapping of the modulators.** DA modulates the X pattern (panel EC1) and 5-HT the + pattern (panel EC2), as drawn in the figure. Pattern 5 contains both and receives both modulators; a synapse in it gets the modulator of its postsynaptic cell. This is the `pattern` reach, and every result up to 2026-12-17 uses it.
+
+**Volume transmission (`run_pilot.py --volume`, added 2026-12-18).** Both modulators arrive by volume transmission from sparse varicosities, so a release cannot single out four cells and spare their neighbours. Under the `volume` reach a pulse reaches **every** pyramidal cell, and the receptor currents of 5-HT (`--ht-girk`, `--ht7-ih`) act in every pyramidal cell too. Tagging is unchanged: a tag is set by calcium from pre- and postsynaptic firing whether or not a modulator is present, as in the weak-before-strong experiments (Frey & Morris 1997), and the modulator only decides whether a tag can be captured. So under this reach the specificity of capture comes from the tags alone, and = and ‖ stop being unmodulated controls — the control is a run without the modulator (`--no-encoding-da`, `--prp-block`).
 
 **Earlier layout (v1).** Until 2026-11-26 the patterns were read as Λ, V, a vertical bar I and the border O. That reading did not match the figure, and its patterns shared cells: Λ and V shared 32 and 34, and 40% of the I synapses and 62% of the O synapses ended on a Λ or V cell, so the unmodulated controls could capture. The reports of 2026-11-17 to 2026-11-24 use v1, which stays selectable with `TINYCA3_LAYOUT=v1`.
 
@@ -210,7 +212,18 @@ Here j is a recurrent synapse (or the dendritic compartment that holds it), and 
 
 - Synapses onto X cells capture only with DA, and synapses onto + cells only with 5-HT. No synapse receives both.
 - Synapses of = and ‖ are tagged when their patterns are presented but get no PRPs, so their tags decay (D8). They are the unmodulated controls, and no cell of theirs is ever reached by a modulator.
-- DA and 5-HT may act through different pathways and with different strengths; κ_DA and κ_5HT are set apart. The model makes no claim about a specific 5-HT receptor: 5-HT here is a second, independent gate, and its biology must be sourced before any parameter is fixed.
+- DA and 5-HT may act through different pathways and with different strengths; κ_DA and κ_5HT are set apart (`STCParams.kappa`, `run_pilot.py --kappa-5ht`). Both are 1.0 until a measurement separates them.
+
+The first two consequences hold for the `pattern` reach only. Under volume transmission every cell gets PRPs when a modulator is released, and the tags alone decide what is captured.
+
+**Which 5-HT receptor.** Since 2026-12-18 the 5-HT gate is named: **5-HT7**, which is Gs-coupled and raises cAMP, the same second messenger as D1/D5. This resolves a contradiction in the earlier model, where the abstract 5-HT gate promoted cAMP-dependent synthesis while the only 5-HT receptor in the code, the Gi-coupled 5-HT1A of `neuron/ch_GIRK.mod`, lowers it. The two receptors now oppose each other, as they do in the slice:
+
+| Receptor | Coupling | Effect in the model | Source |
+| --- | --- | --- | --- |
+| 5-HT1A | Gi/o | Kir3 (GIRK) current, 4.3 mV hyperpolarization, lowers firing (`--ht-girk 6e-5`) | Johnston et al. 2014, CA3 |
+| 5-HT7 | Gs | cAMP → PRP synthesis gate (κ_5HT), and +5 mV shift of the Ih activation curve, which depolarizes and raises firing (`--ht7-ih 5`) | [Bickmeyer et al. 2002](https://doi.org/10.1046/j.1460-9568.2002.02072.x), Eur J Neurosci 16:209, mouse CA1 (Ih); [Bacon & Beck 2000](https://jpet.aspetjournals.org/content/294/2/672), JPET 294:672, CA3 (sAHP, see below) |
+
+Not modelled: the 5-HT7 reduction of the slow afterhyperpolarization, which is the CA3 measurement (Bacon & Beck 2000; Gill et al. 2002, Neuropharmacology 42:82). The pyramidal cell here carries no Ca²⁺ or Ca²⁺-activated K⁺ channels, so it has no sAHP to reduce; the Ih shift is the one measured 5-HT7 mechanism this cell can express. Also not modelled: the −5 mV Ih shift that 5-HT1A produces in the same paper, and any direct 5-HT7 effect on LTP (reported for CA3→CA1 in knockout mice, but not tied to protein synthesis in any source checked).
 
 The alternative reading, that the modulator also sets or scales the tag itself, is kept as a switch (`modulate_tag`) to compare against.
 

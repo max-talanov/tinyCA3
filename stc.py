@@ -2,10 +2,17 @@
 
 Pool granularity "cell": one PRP pool P_j per postsynaptic PYR (implementation plan Table 2 of the algorithm doc).
     tau_P dP_j/dt = -P_j + alpha_P * Theta[ sum_{s -> j} |Tt_s| - theta_pro(M_j) ],  theta_pro(M) = theta0 / (M + 0.001)
-(Luboeinski & Tetzlaff 2021 Eq. 15; Lehr et al. 2022 Eq. 10). M_j is the modulator reaching cell j: DA reaches the cells
-of X (v1: Λ), 5-HT the cells of + (v1: V) (architecture doc, "Mapping of the modulators"), each as rectangular pulses.
+(Luboeinski & Tetzlaff 2021 Eq. 15; Lehr et al. 2022 Eq. 10). M_j is the modulator reaching cell j, as rectangular
+pulses. Each pulse has a reach:
+    "pattern"  the cells of one basic pattern only: DA those of X (v1: Λ), 5-HT those of + (v1: V)
+               (architecture doc, "Mapping of the modulators"). Every result up to 2026-12-17 uses this.
+    "volume"   every pyramidal cell, as volume transmission (`run_pilot.py --volume`). DA and 5-HT are released from
+               sparse varicosities and diffuse, so a release cannot single out four cells and spare their neighbours;
+               under this reach the specificity of capture comes from the tags alone. Tagging itself is unchanged: a
+               tag is set by calcium from pre- and postsynaptic firing whether or not a modulator is present (Frey &
+               Morris 1997), and the modulator only decides whether the tag can be captured.
 Synthesis trigger (tau_G_min > 0, report of 2026-11-24): the modulator does not set theta_pro directly. It switches on
-a per-cell synthesis state G_j (the D1/D5 / 5-HT receptor -> cAMP/PKA -> translation step), which then outlasts it:
+a per-cell synthesis state G_j (the D1/D5 / 5-HT7 receptor -> cAMP/PKA -> translation step), which then outlasts it:
     dG_j/dt = M_j (1 - G_j) / tau_on - G_j / tau_G,   theta_pro = theta0 / (G_j + 0.001)
 so a modulator of minutes opens a synthesis window of about tau_G. tau_G_min = 0 gives the L&T form (G = M).
 Between online blocks there is no calcium, so Tt relaxes exponentially and z follows the capture equation with the
@@ -30,6 +37,10 @@ class STCParams:
     dt_slow_s: float = 10.0
     tau_G_min: float = 0.0         # synthesis-trigger decay; 0 = off (theta_pro follows M directly, L&T 2021)
     tau_on_min: float = 2.0        # synthesis-trigger rise while the modulator is on (free)
+    # Receptor gain of each source on the synthesis trigger, kept apart as in the architecture doc Eq. 2. DA acts
+    # through D1/D5 and 5-HT through 5-HT7; both are Gs-coupled (cAMP/PKA), so 1.0 for both until a measurement
+    # separates them. The Gi-coupled 5-HT1A of neuron/ch_GIRK.mod lowers cAMP and is NOT this gate.
+    kappa: dict = field(default_factory=lambda: {"DA": 1.0, "5-HT": 1.0})
 
 
 @dataclass
@@ -38,20 +49,33 @@ class ModPulse:
     t_on_s: float
     dur_s: float
     amp: float = 1.0
+    reach: str = "pattern"   # "pattern": the cells of MOD_PATTERN[source]; "volume": every pyramidal cell
 
 
 MOD_CELLS = {m: set(PATTERNS[k]) for m, k in MOD_PATTERN.items()}   # v1: Λ and V; layout B: X and +
+VOLUME_CELLS = set(CELL_IDS)                                       # volume transmission: every pyramidal cell
 
 
-def modulator_at(pulses, t_s):
-    """Per-cell modulator level M_j(t) and per-source levels."""
+def pulse_cells(p):
+    """The cells a pulse reaches."""
+    if p.reach == "volume":
+        return VOLUME_CELLS
+    if p.reach == "pattern":
+        return MOD_CELLS[p.source]
+    raise ValueError(f"unknown reach {p.reach!r}")
+
+
+def modulator_at(pulses, t_s, kappa=None):
+    """Per-cell modulator level M_j(t) and per-source levels. M_j is the gated level kappa_m * amp; the per-source
+    levels are the released amplitudes, so they stay readable as "DA is on" regardless of kappa."""
     M = np.zeros(len(CELL_IDS))
     src = {"DA": 0.0, "5-HT": 0.0}
     for p in pulses:
         if p.t_on_s <= t_s < p.t_on_s + p.dur_s:
             src[p.source] += p.amp
-            for cid in MOD_CELLS[p.source]:
-                M[IDX[cid]] += p.amp
+            k = 1.0 if kappa is None else kappa.get(p.source, 1.0)
+            for cid in pulse_cells(p):
+                M[IDX[cid]] += k * p.amp
     return M, src
 
 
@@ -67,7 +91,7 @@ def advance(Tt, z, P, post_idx, pulses, t0_s, t1_s, sp: STCParams, on_step=None,
         G = np.zeros_like(P)
     while t < t1_s - 1e-9:
         dt = min(sp.dt_slow_s, t1_s - t)
-        M, _ = modulator_at(pulses, t)
+        M, _ = modulator_at(pulses, t, sp.kappa)
         if sp.tau_G_min > 0:
             a = M / (60.0 * sp.tau_on_min)                 # exact step of dG/dt = a - b G with M fixed over dt
             b = a + 1.0 / (60.0 * sp.tau_G_min)
