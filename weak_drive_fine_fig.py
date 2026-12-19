@@ -12,10 +12,11 @@ by as much as the receptor effects themselves.
     they added can be read against the measured pair;
 (c) the interaction (both - none) - (5-HT1A - none) - (5-HT7 - none), paired per seed: zero where the receptors
     add, away from zero where they overlap, with the number of seeds sharing the mean's sign.
-Writes results/layout_B/fig_weak_drive_fine.png and results/layout_B/weak_drive_fine.json.
-Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_fine_fig.py
+Writes results/layout_B/fig_weak_drive_fine[_all].png and the matching weak_drive_fine[_all].json.
+Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_fine_fig.py [--all]
 """
 import json
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -34,7 +35,17 @@ COMBOS = [("none", False, False, CTRL),
           ("both", True, True, HT_BOTH)]
 CLS = "X→+"
 
+# Default: the fine grid alone (0.05-0.10). --all also reads the downward grid (0.02-0.05) and draws the
+# joined range; the two share a run cache and overlap at 0.05, so that column is one set of runs under both
+# names and is de-duplicated here on the full parameter tuple.
 rows = json.loads((RES / "weak_drive_sweep_fine.json").read_text())
+TAG = ""
+if "--all" in sys.argv:
+    TAG = "_all"
+    seen = {(r["scale"], r["g"], r["ht7"], r["seed"]) for r in rows}
+    for r in json.loads((RES / "weak_drive_sweep_down.json").read_text()):
+        if (r["scale"], r["g"], r["ht7"], r["seed"]) not in seen:
+            rows.append(r)
 SCALES = sorted({r["scale"] for r in rows})
 SEEDS = sorted({r["seed"] for r in rows})
 
@@ -103,7 +114,7 @@ ax3.set_title("(c) Where the receptors stop adding", fontsize=9, loc="left")
 for a in (ax, ax2, ax3):
     a.spines[["top", "right"]].set_visible(False)
 fig.tight_layout()
-fig.savefig(RES / "fig_weak_drive_fine.png", dpi=170)
+fig.savefig(RES / f"fig_weak_drive_fine{TAG}.png", dpi=170)
 
 out = {"class": CLS, "reach": "volume", "seeds": SEEDS, "scale": SCALES,
        "tag_mean": {lbl: t[lbl].mean(1).tolist() for lbl, *_ in COMBOS},
@@ -112,8 +123,8 @@ out = {"class": CLS, "reach": "volume", "seeds": SEEDS, "scale": SCALES,
        "delta_vs_none_sem": {k: ms(v)[1].tolist() for k, v in d.items()},
        "interaction_mean": m.tolist(), "interaction_sem": e.tolist(),
        "interaction_seeds_sharing_sign": same}
-(RES / "weak_drive_fine.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
-print(f"saved {RES / 'fig_weak_drive_fine.png'}  ({len(SEEDS)} seeds)")
+(RES / f"weak_drive_fine{TAG}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+print(f"saved {RES / f'fig_weak_drive_fine{TAG}.png'}  ({len(SEEDS)} seeds, {len(SCALES)} drives)")
 print(f"{'scale':<7}{'none':>8}{'1A':>10}{'7':>10}{'sum':>10}{'both':>10}{'interaction':>14}{'sign':>7}")
 for i, s in enumerate(SCALES):
     print(f"{s:<7g}{t['none'][i].mean():>8.4f}{d['5-HT1A only'][i].mean():>+10.4f}"

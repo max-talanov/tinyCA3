@@ -148,6 +148,7 @@ class Circuit:
         self.swt = [build_rs(name=f"SWT_{i}") for i in range(p.n_swt)]
         self.keep = []
         self.enc_stims = []
+        self.cue_stims = []
         self.p3 = []
         self.p1_nc = []
         self._wire()
@@ -317,8 +318,24 @@ class Circuit:
         for i, ns in enumerate(self.swt_drive):
             ns.start, ns.number, ns.interval, ns.noise = t_on, (n_spikes if i in pick else 0), 5.0, 0
 
+    def schedule_cue(self, cells, t_on, w=None, jitter=None):
+        """Fire a chosen set of PYR cells at t_on, in place of the SWT trigger: the cue arm of the
+        random-against-pattern test (swr_random_vs_pattern.py). One NetStim per cued cell onto its own dendritic
+        synapse, with the P8 weight and jitter, so a cue of n cells delivers what an SWT event delivers to the
+        n cells it happens to seed. The point of the test is that the arms differ only in WHICH cells are cued,
+        so both arms go through this method and neither uses schedule_swr."""
+        w = self.p.w_swt if w is None else w
+        jitter = self.p.swt_jitter if jitter is None else jitter
+        for cid in cells:
+            ns = h.NetStim()
+            ns.start, ns.number, ns.interval, ns.noise = t_on + self.rng.uniform(0, jitter), 1, 5.0, 0
+            nc = h.NetCon(ns, self._syn(self.pyr[cid]["dend"], 0.5, nmda=False, stp=(1.0, 1.0, 1.0)))
+            nc.weight[0] = w
+            self.keep += [ns, nc]
+            self.cue_stims.append(ns)
+
     def clear_schedules(self):
-        for ns in self.swt_drive + self.enc_stims:
+        for ns in self.swt_drive + self.enc_stims + self.cue_stims:
             ns.number = 0
 
     def run_block(self, t_stop, Tt, z, P_cell, v_init=-66.0, block=0):

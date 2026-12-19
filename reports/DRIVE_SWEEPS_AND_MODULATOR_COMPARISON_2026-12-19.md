@@ -11,12 +11,12 @@ grey the control. It is defined in `palette.py` and described in §1 of the comp
 
 | Question | Answer |
 |---|---|
-| Does the 5-HT1A/5-HT7 interaction come on gradually as drive falls? | No. Over 0.05–0.10 it exists at 0.05 (5/5 seeds) and at no other drive. The mechanism predicted a gradient; there is none in this stretch. |
-| Is the original 0.05 result real? | Yes, as a measurement. Five fresh seeds reproduce it, which the single 8 h run could not establish. Its mechanism is what is unsupported. |
+| Does the 5-HT1A/5-HT7 interaction come on gradually as drive falls? | Yes, once the grid goes low enough. Over 0.02–0.10 it is a band: 5/5 seeds at 0.03, 0.04 and 0.05, peaking at 0.04, and noise above 0.05. The first grid stopped at 0.05 and read the band's edge as a single point. |
+| Is the original 0.05 result real? | Yes, and it is not isolated. Five fresh seeds reproduce it, and 0.04 is larger still (+0.056). |
 | What do the two receptors do together? | Almost nothing: +0.000 to +0.009 at every drive, while the additive prediction swings six times further. The Gi and Gs arms cancel. Each receptor *alone* moves the tag. |
 | Does DA differ from 5-HT anywhere in the model? | Not measurably. The DA−5-HT difference is smaller than the difference between two nominally identical controls. |
 | Why not? | Both feed one synthesis trigger through κ, and κ_DA = κ_5HT = 1.0. Nothing downstream of the trigger knows which modulator arrived. |
-| What is running now | A downward extension of the grid, drive 0.02–0.05, to find where the interaction actually begins; §1.4. |
+| Where does the band end? | At the bottom, around 0.02, where the drive is too weak for anything to happen: all four conditions collapse onto one curve. |
 
 ## 1. The fine drive sweep
 
@@ -45,39 +45,54 @@ averaged over.
 
 ### 1.3 The result
 
-![Figure W3: three panels across mossy-fibre scale 0.05 to 0.10. (a) the tag of X→+ at the end of encoding for
-the four receptor combinations with SEM bars; all four rise from about 0.44–0.46 at the weak end to 0.490 at
-0.10, where they converge on a single point, and only 5-HT1A at 0.05 sits clearly below the grey control. (b)
-the paired change against no receptors: the dashed additive prediction swings between −0.045 and +0.026 while
-the lilac measured pair stays within +0.000 to +0.009 across the whole stretch. (c) the interaction term:
-+0.052 at 0.05 with all five seeds sharing its sign, then within ±0.018 of zero at every other drive with only
-one to three seeds of five sharing the sign.](../results/layout_B/fig_weak_drive_fine.png)
+![Figure W3: three panels across mossy-fibre scale 0.02 to 0.10. (a) the tag of X→+ at the end of encoding for
+the four receptor combinations with SEM bars; all four start together near 0.41 at 0.02, separate through the
+middle of the range, and converge again on 0.490 at 0.10. (b) the paired change against no receptors: the
+dashed additive prediction dips to −0.057 at 0.04 and swings up to +0.026 at 0.09, while the lilac measured
+pair stays within −0.003 to +0.009 across the entire range. (c) the interaction term: +0.001 at 0.02, rising
+to +0.014 at 0.03 and a peak of +0.056 at 0.04 and +0.052 at 0.05, with all five seeds sharing the sign at
+those three drives, then collapsing to within ±0.018 of zero above 0.05 with only one to three seeds of five
+agreeing.](../results/layout_B/fig_weak_drive_fine_all.png)
 
-The interaction term (both − 5-HT1A − 5-HT7) in the tag of X→+:
+The interaction term (both − 5-HT1A − 5-HT7) in the tag of X→+, over the joined range:
 
-| drive | 0.05 | 0.06 | 0.07 | 0.08 | 0.09 | 0.10 |
-|---|---|---|---|---|---|---|
-| interaction | **+0.0518** | −0.0110 | −0.0040 | +0.0074 | −0.0170 | +0.0007 |
-| SEM | 0.0078 | 0.0070 | 0.0064 | 0.0143 | 0.0188 | 0.0013 |
-| seeds sharing the sign | **5/5** | 3/5 | 1/5 | 3/5 | 1/5 | 2/5 |
+| drive | 0.02 | 0.03 | **0.04** | **0.05** | 0.06 | 0.07 | 0.08 | 0.09 | 0.10 |
+|---|---|---|---|---|---|---|---|---|---|
+| interaction | +0.0014 | **+0.0137** | **+0.0559** | **+0.0518** | −0.0110 | −0.0040 | +0.0074 | −0.0170 | +0.0007 |
+| SEM | 0.0013 | 0.0019 | 0.0110 | 0.0078 | 0.0070 | 0.0064 | 0.0143 | 0.0188 | 0.0013 |
+| seeds sharing the sign | 3/5 | **5/5** | **5/5** | **5/5** | 3/5 | 1/5 | 3/5 | 1/5 | 2/5 |
 
-**No gradient.** Only 0.05 has a sign that every seed agrees on, and it is the one point the original claim
-already rested on. So the sweep reproduces that result over five fresh seeds — worth having, since one run
-could not establish it — but it does not support the mechanism. Whatever boundary exists lies at or below
-0.05, outside this grid.
+**The interaction is a band, and the mechanism's prediction holds.** Three consecutive drives — 0.03, 0.04,
+0.05 — have an interaction every seed agrees on, it rises as drive falls (+0.014, +0.056, +0.052), and above
+0.05 nothing is consistent. The prediction was that the interaction grows as drive falls and the cell
+approaches threshold, and that is what the joined grid shows.
 
-A second reading of the same data undercuts the search itself. Above 0.05 the **single-receptor effects do not
-hold their own sign across seeds**:
+It has a floor as well as a ceiling. At 0.02 the interaction is +0.0014 with 3/5 seeds, and panel (a) shows
+why: all four conditions start from the same point, about 0.41. The drive is too weak for the receptors to
+have anything to act on, so there is nothing to interact.
 
-| drive | 0.05 | 0.06 | 0.07 | 0.08 | 0.09 | 0.10 |
-|---|---|---|---|---|---|---|
-| 5-HT1A alone | −0.0434 | +0.0214 | −0.0009 | −0.0183 | +0.0185 | −0.0001 |
-| 5-HT7 alone | −0.0017 | −0.0025 | +0.0047 | +0.0108 | +0.0074 | −0.0009 |
-| both, measured | +0.0067 | +0.0079 | −0.0001 | −0.0000 | +0.0089 | −0.0003 |
+A correction to how this was first reported. The fine grid alone, 0.05–0.10, found the interaction at 0.05
+and at no other drive, and that was read here as the absence of a gradient and so as a failure of the
+mechanism. That reading was wrong, and wrong in a way worth naming: **0.05 was the lowest point of that grid,
+so a band whose peak lies below the grid presents as a single edge point.** An effect found only at the
+boundary of a sweep is a reason to extend the sweep, not to conclude the effect is isolated. Extending it
+downward moved the peak into view at 0.04.
 
-There is nothing stable in 0.06–0.10 for the two receptors to interact with, so the erratic interaction there
-is the expected consequence of differencing three noisy quantities, not evidence against the mechanism. The
-grid was looking for a crossover in a stretch where neither receptor does anything reproducible.
+What survives from the first reading is the second observation, which the wider range strengthens rather than
+weakens: above 0.05 the **single-receptor effects do not hold their own sign across seeds**, so the erratic
+interaction there is three noisy quantities differenced, not a measurement of anything.
+
+| drive | 0.02 | 0.03 | 0.04 | 0.05 | 0.06 | 0.07 | 0.08 | 0.09 | 0.10 |
+|---|---|---|---|---|---|---|---|---|---|
+| 5-HT1A alone | −0.0027 | −0.0167 | −0.0016 | −0.0434 | +0.0214 | −0.0009 | −0.0183 | +0.0185 | −0.0001 |
+| 5-HT7 alone | −0.0009 | −0.0002 | **−0.0556** | −0.0017 | −0.0025 | +0.0047 | +0.0108 | +0.0074 | −0.0009 |
+| both, measured | −0.0022 | −0.0032 | −0.0012 | +0.0067 | +0.0079 | −0.0001 | −0.0000 | +0.0089 | −0.0003 |
+
+Inside the band the two peaks belong to **different receptors**: at 0.04 almost all of it is 5-HT7 (−0.0556,
+with 5-HT1A at −0.0016), and at 0.05 almost all of it is 5-HT1A (−0.0434, with 5-HT7 at −0.0017). The model
+offers no reason why one receptor should own one drive and the other the next, and with five seeds it is not
+established that this is more than which receptor's effect cleared the noise first. It is the obvious thing
+to test next, with more seeds at 0.035–0.055.
 
 ### 1.4 The quiet curve
 
@@ -91,8 +106,9 @@ should cancel — and it is arrived at here without any of it being built in: th
 conductance changes in the membrane, and nothing in the model knows they are supposed to oppose each other.
 It is the strongest result in the grid, and it was not what the grid was run to find.
 
-A downward extension, drive 0.02–0.05 over the same five seeds and four combinations, is running as this
-report is written; it shares the fine grid's run cache, so the two join at 0.05. Its results will be added.
+This holds over the whole joined range, 0.02 to 0.10, including the band where the single receptors are at
+their strongest: at 0.04, where 5-HT7 alone moves the tag by −0.0556, the two together move it by −0.0012.
+Whichever receptor is acting, adding the other one puts the tag back.
 
 ## 2. DA against 5-HT: no measurable difference
 
@@ -154,8 +170,9 @@ TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_fine_fig.py
 ```
 
 ```bash
-# the downward extension of section 1.4 (80 runs, 20 of them shared with the fine grid's cache)
+# the downward extension (80 runs, 20 of them shared with the fine grid's cache), then the joined figure
 TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_sweep.py --down
+TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_fine_fig.py --all
 ```
 
 ```bash

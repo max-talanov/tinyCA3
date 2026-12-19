@@ -1,0 +1,261 @@
+"""SWR test: does a cue of a stored pattern's own cells complete that pattern better than an equal number of
+random cells?
+
+In the pilot an SWR event is seeded by firing 4 of the 10 SWT trigger cells, which reach PYR sparsely (p8_prob),
+so the event starts from three to eight cells nobody chose. Whatever pattern then appears is read out as a
+replay. That readout has a null (replay_stats.py asks whether the count beats hypergeometric chance), but
+nothing has ever asked the question the other way round: is the pattern in the output because the recurrent
+weights completed it, or because the random seed happened to land on it?
+
+This bench asks it directly. Both arms are cued through Circuit.schedule_cue, with the P8 weight and jitter,
+so they differ in one thing only -- which cells are cued:
+
+  pattern    a fraction f of basic pattern k's own cells, for each of X, +, =, ‖
+  random     the same number of cells, drawn uniformly from all 25
+
+and the cue size is swept, f in FRACS, because one cue size cannot settle the question: a cue of two cells
+failing to recruit anything might mean the weights do not complete patterns, or just that two cells are too
+few. Sweeping f from a quarter of the pattern to three quarters separates those.
+
+and each arm runs on two circuits:
+
+  encoded    the patterns were encoded, so W = 1 + Tt + z carries them
+  naive      no encoding at all, W = 1 everywhere: the fixed connectivity and nothing else
+
+Every event restarts from the same post-encoding state (Tt, z held fixed between events) and gets its own
+background-noise stream, so the events are independent samples of one set of weights rather than a drifting
+sequence; this bench is about network dynamics, not about plasticity accumulating over a night.
+
+Readouts per event, for the pattern k the cue was built from or size-matched to:
+  completion   fraction of k's cells that fire, counting only cells the cue did not drive directly
+  intrusion    fraction of the cells outside k that fire
+  n_active     cells firing in the window; >= RUNAWAY is a runaway event, reported but kept out of the means
+
+Cue weight. A cue has to fire the cells it names, or the arms differ in nothing. The P8 weight itself does
+not: at w_swt = 0.006 a single synapse is subthreshold and 0 of 3 cued cells fired in 3 of 3 test events,
+which is why the first run of this bench came back all zeros. Threshold is between there and 0.015, where 3
+of 3 fire in 3 of 3 events and every weight up to 0.25 does the same. CUE_W is 0.015, the lowest weight that
+works, so the cue fires its own cells and adds as little as possible beyond them. On a naive circuit it
+recruits exactly zero cells beyond the cue, at every weight tested -- so anything above the cue size in the
+encoded arm came from the stored weights.
+
+Writes results/layout_B/swr_random_vs_pattern[_s{seed}].json and fig_swr_random_vs_pattern.png.
+Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --seed 1   (one seed)
+       TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --merge    (join + figure)
+       TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --figure-only
+Seeds run as separate processes (one NEURON run per process, one thread each); --merge joins their JSON.
+"""
+import argparse
+import json
+import math
+import os
+
+# One thread per process, as in weak_drive_sweep.py: a NEURON run gets nothing from a threaded BLAS.
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+           "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
+import numpy as np  # noqa: E402
+
+from circuit import BASIC, CELL_IDS, PATTERNS, PATTERN_ORDER, ROOT  # noqa: E402
+
+RES = ROOT / "results" / "layout_B"
+OUT = RES / "swr_random_vs_pattern.json"
+ENC_START_MS, ENC_STEP_MS = 300.0, 2300.0
+EVENT_MS, SWR_AT_MS = 450.0, 200.0
+RUNAWAY = 23                      # the pilot's own threshold: at this many cells the event is not a replay
+CUE_W = 0.015                     # calibrated; see the header. w_swt = 0.006 is subthreshold for one synapse.
+FRACS = (0.25, 0.5, 0.75)         # fraction of the pattern that the cue drives directly
+ARMS = ("pattern", "random")
+CIRCUITS = ("encoded", "naive")
+
+
+def cue_size(k, f):
+    """Fraction f of pattern k's cells: at least one, and always at least one left over to complete."""
+    return max(1, min(len(PATTERNS[k]) - 1, round(f * len(PATTERNS[k]))))
+
+
+def one_seed(seed, n_events):
+    """Encode once, then run every arm x circuit x pattern from the same stored weights."""
+    from circuit import Circuit, CircuitParams
+    circ = Circuit(CircuitParams(seed=seed))
+    n = len(circ.p1)
+    Tt0, z0 = np.zeros(n, np.float64), np.zeros(n, np.float64)
+    P0 = np.zeros(len(CELL_IDS), np.float64)
+
+    # --- encoding, exactly as run_pilot.py does it -----------------------------------------------------------
+    circ.set_state(replay=False)
+    for i, k in enumerate(PATTERN_ORDER):
+        circ.schedule_encoding(k, ENC_START_MS + i * ENC_STEP_MS)
+    enc = circ.run_block(ENC_START_MS + len(PATTERN_ORDER) * ENC_STEP_MS, Tt0, z0, P0, block=0)
+    circ.clear_schedules()
+    state = {"encoded": (enc["Tt"], enc["z"]), "naive": (Tt0, z0)}
+
+    rng = np.random.default_rng((seed, 20261219))
+    circ.set_state(replay=True)
+    rows, block = [], 1
+    for which in CIRCUITS:
+        Tt, z = state[which]
+        for k in BASIC:
+            members = set(PATTERNS[k])
+            others = [c for c in CELL_IDS if c not in members]
+            for f in FRACS:
+                n_cue = cue_size(k, f)
+                for arm in ARMS:
+                    for ev in range(n_events):
+                        pool = sorted(members) if arm == "pattern" else sorted(CELL_IDS)
+                        cued = set(rng.choice(pool, n_cue, replace=False).tolist())
+                        circ.schedule_cue(sorted(cued), SWR_AT_MS, w=CUE_W)
+                        # Tt and z go in unchanged every event: each event is an independent sample of one
+                        # set of weights, so the arms cannot drift apart through plasticity.
+                        r = circ.run_block(EVENT_MS, Tt, z, P0, block=block)
+                        circ.clear_schedules()
+                        block += 1
+                        fired = {c for c in CELL_IDS
+                                 if np.any((r["spikes"][("PYR", c)] > SWR_AT_MS - 5)
+                                           & (r["spikes"][("PYR", c)] < EVENT_MS - 10))}
+                        free = members - cued        # what is left of k for the network to complete
+                        out = [c for c in others if c not in cued]
+                        rows.append(dict(
+                            seed=seed, circuit=which, arm=arm, pattern=k, frac=f, event=ev,
+                            n_cue=n_cue, n_active=len(fired), runaway=len(fired) >= RUNAWAY,
+                            recruited=len(fired - cued),   # cells the cue did not drive: the whole point
+                            completion=len(fired & free) / len(free) if free else float("nan"),
+                            intrusion=len(fired & set(out)) / len(out) if out else float("nan"),
+                            cued_fired=len(fired & cued) / len(cued)))
+            print(f"seed {seed}  {which:7s} {k}  done", flush=True)
+    return rows
+
+
+def summarise(rows):
+    """Mean readouts per circuit, arm, cue fraction and pattern, over the events that did not run away."""
+    def agg(sel):
+        ok = [r for r in sel if not r["runaway"]]
+        if not ok:
+            return dict(n=len(sel), n_runaway=len(sel), completion=float("nan"), completion_sem=float("nan"),
+                        recruited=float("nan"), recruited_sem=float("nan"), intrusion=float("nan"),
+                        n_active=float("nan"), cued_fired=float("nan"))
+        sem = lambda v: float(np.std(v, ddof=1) / math.sqrt(len(v))) if len(v) > 1 else float("nan")
+        c = [r["completion"] for r in ok]
+        g = [r["recruited"] for r in ok]
+        return dict(n=len(sel), n_runaway=len(sel) - len(ok),
+                    completion=float(np.mean(c)), completion_sem=sem(c),
+                    recruited=float(np.mean(g)), recruited_sem=sem(g),
+                    intrusion=float(np.mean([r["intrusion"] for r in ok])),
+                    n_active=float(np.mean([r["n_active"] for r in ok])),
+                    cued_fired=float(np.mean([r["cued_fired"] for r in ok])))
+
+    out = {}
+    for which in CIRCUITS:
+        out[which] = {}
+        for arm in ARMS:
+            out[which][arm] = {"by_frac": {}, "by_pattern": {}}
+            for f in FRACS:
+                out[which][arm]["by_frac"][str(f)] = agg(
+                    [r for r in rows if r["circuit"] == which and r["arm"] == arm and r["frac"] == f])
+            for k in BASIC:
+                out[which][arm]["by_pattern"][k] = agg(
+                    [r for r in rows if r["circuit"] == which and r["arm"] == arm and r["pattern"] == k])
+    return out
+
+
+def figure(rows, summary):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from palette import C1, CTRL, DA, MODU
+
+    # palette.py: no modulator is involved here, so nothing carries DA's or 5-HT's colour. The pattern cue is
+    # the condition under test and the random cue is its control, so the encoded pattern cue is the strong
+    # colour and the random cue grey; the naive circuit is the lighter pair.
+    STYLE = [(("encoded", "pattern"), DA, "pattern cue, encoded", "-", 2.2),
+             (("encoded", "random"), CTRL, "random cue, encoded", "-", 2.2),
+             (("naive", "pattern"), MODU, "pattern cue, nothing encoded", (0, (4, 2)), 1.4),
+             (("naive", "random"), C1, "random cue, nothing encoded", (0, (1, 1.5)), 1.4)]
+    fig, (ax, ax2, ax3) = plt.subplots(1, 3, figsize=(12.6, 3.9))
+    plt.rcParams.update({"font.size": 8})
+    x = np.array(FRACS)
+
+    for (which, arm), col, lbl, ls, lw in STYLE:
+        by = summary[which][arm]["by_frac"]
+        for a, key in ((ax, "recruited"), (ax2, "completion")):
+            m = [by[str(f)][key] for f in FRACS]
+            e = [by[str(f)][key + "_sem"] for f in FRACS]
+            a.errorbar(x, m, yerr=e, fmt="o", ls=ls, ms=4.5, lw=lw, capsize=2.5, color=col,
+                       label=lbl if a is ax else None)
+    ax.set_title("(a) Cells the cue did not drive", fontsize=9, loc="left")
+    ax.set_ylabel("recruited cells per event")
+    ax.legend(fontsize=7, frameon=False)
+    ax2.set_title("(b) Completion of the cued pattern", fontsize=9, loc="left")
+    ax2.set_ylabel("fraction of the uncued members that fire")
+    for a in (ax, ax2):
+        a.set_xlabel("fraction of the pattern driven by the cue")
+        a.set_xticks(x)
+
+    # (c) per pattern, at every cue size pooled: the difference the test exists to measure
+    xs = np.arange(len(BASIC))
+    for which, col, lbl in (("encoded", DA, "encoded"), ("naive", C1, "nothing encoded")):
+        d = [summary[which]["pattern"]["by_pattern"][k]["completion"]
+             - summary[which]["random"]["by_pattern"][k]["completion"] for k in BASIC]
+        ax3.plot(xs, d, "-o", ms=5, lw=1.8, color=col, label=lbl)
+    ax3.axhline(0, color="k", lw=0.7)
+    ax3.set_xticks(xs, [f"{k}\n({len(PATTERNS[k])} cells)" for k in BASIC])
+    ax3.set_ylabel("completion, pattern cue − random cue")
+    ax3.set_title("(c) What cueing the pattern itself buys", fontsize=9, loc="left")
+    ax3.legend(fontsize=7, frameon=False)
+
+    for a in (ax, ax2, ax3):
+        a.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(RES / "fig_swr_random_vs_pattern.png", dpi=170)
+    print(f"saved {RES / 'fig_swr_random_vs_pattern.png'}")
+
+
+def report(summary):
+    for which in CIRCUITS:
+        for f in FRACS:
+            p_, r_ = (summary[which][a]["by_frac"][str(f)] for a in ARMS)
+            print(f"{which:7s} f={f:<5g} recruited  pattern {p_['recruited']:5.2f}  random {r_['recruited']:5.2f}"
+                  f"   completion {p_['completion']:.3f} / {r_['completion']:.3f}"
+                  f"   cue fired {p_['cued_fired']:.2f} / {r_['cued_fired']:.2f}"
+                  f"   runaway {p_['n_runaway']}+{r_['n_runaway']} of {p_['n'] + r_['n']}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--events", type=int, default=12, help="events per arm, circuit and pattern")
+    ap.add_argument("--merge", action="store_true", help="join the per-seed JSON files, summarise, draw")
+    ap.add_argument("--figure-only", action="store_true", help="redraw from the merged JSON")
+    args = ap.parse_args()
+
+    if args.figure_only:
+        d = json.loads(OUT.read_text())
+        figure(d["events"], d["summary"])
+        return
+
+    if args.merge:
+        rows, seeds = [], []
+        for f in sorted(RES.glob("swr_random_vs_pattern_s*.json")):
+            d = json.loads(f.read_text())
+            rows += d["events"]
+            seeds.append(d["seed"])
+        summary = summarise(rows)
+        OUT.write_text(json.dumps(dict(seeds=seeds, events_per_cell=args.events, runaway_threshold=RUNAWAY,
+                                       cue_weight=CUE_W, fracs=list(FRACS),
+                                       cue_size={k: {str(f): cue_size(k, f) for f in FRACS} for k in BASIC},
+                                       summary=summary, events=rows), indent=1, ensure_ascii=False))
+        print(f"saved {OUT}  ({len(rows)} events, seeds {seeds})")
+        figure(rows, summary)
+        report(summary)
+        return
+
+    rows = one_seed(args.seed, args.events)
+    out = RES / f"swr_random_vs_pattern_s{args.seed}.json"
+    out.write_text(json.dumps(dict(seed=args.seed, events_per_cell=args.events, cue_weight=CUE_W,
+                                   events=rows), indent=1, ensure_ascii=False))
+    print(f"saved {out}  ({len(rows)} events)")
+
+
+if __name__ == "__main__":
+    main()
