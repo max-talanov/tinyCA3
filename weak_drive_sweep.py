@@ -18,6 +18,7 @@ flight: starting it again re-reads the cache and runs the rest.
 Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_sweep.py           (original grid)
        TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_sweep.py --volume  (extended grid)
        TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_sweep.py --fine    (0.05-0.10, volume)
+       TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_sweep.py --down    (0.02-0.05, volume)
        TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python weak_drive_sweep.py s g h reach   (one run, prints JSON)
 """
 import json
@@ -47,6 +48,11 @@ FINE_SCALES = (0.05, 0.06, 0.07, 0.08, 0.09, 0.10)
 # Several seeds, because at this drive the + cells sit near spike threshold: with one seed the no-receptor tag
 # itself swings across the grid by as much as the receptor effects, so a single seed cannot resolve the crossover.
 FINE_SEEDS = (1, 2, 3, 4, 5)
+# --down: below the fine grid. The fine grid (reports/FIGURES_BY_ROLE_2026-12-19.md, 4) found the receptor
+# interaction at 0.05 and at no drive above it, so the boundary is at or below the fine grid's weakest point
+# and the mechanism's predicted gradient, if it exists, is down here. 0.05 is carried over so the two grids
+# join; it costs nothing, because --down shares the fine grid's run cache.
+DOWN_SCALES = (0.02, 0.03, 0.04, 0.05)
 G = (0.0, 6e-5)
 HT7 = (0.0, 5.0)                       # mV shift of the Ih activation curve (0 = 5-HT7 off)
 HCN_VHALFL = -90.0                     # ch_HCNp default
@@ -57,6 +63,7 @@ WORKERS = int(os.environ.get("TINYCA3_SWEEP_WORKERS", "6"))
 OUT = ROOT / "results" / "layout_B" / "weak_drive_sweep.json"
 OUT_VOL = ROOT / "results" / "layout_B" / "weak_drive_sweep_vol.json"
 OUT_FINE = ROOT / "results" / "layout_B" / "weak_drive_sweep_fine.json"
+OUT_DOWN = ROOT / "results" / "layout_B" / "weak_drive_sweep_down.json"
 
 
 def one(scale, g, ht7=0.0, reach="pattern", seed=1):
@@ -104,17 +111,21 @@ def main():
         print(json.dumps(one(float(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]), sys.argv[4], seed)))
         return
     vol, fine = "--volume" in sys.argv, "--fine" in sys.argv
-    if fine:
-        grid = [(s, g, h7, "volume", sd) for s in FINE_SCALES for g in G for h7 in HT7 for sd in FINE_SEEDS]
+    down = "--down" in sys.argv
+    if fine or down:
+        scales = DOWN_SCALES if down else FINE_SCALES
+        grid = [(s, g, h7, "volume", sd) for s in scales for g in G for h7 in HT7 for sd in FINE_SEEDS]
     elif vol:
         grid = [(s, g, h7, r, 1) for s in SCALES for g in G for h7 in HT7 for r in ("pattern", "volume")]
     else:
         grid = [(s, g, 0.0, "pattern", 1) for s in SCALES for g in G]
 
-    out = OUT_FINE if fine else OUT_VOL if vol else OUT
+    out = OUT_DOWN if down else OUT_FINE if fine else OUT_VOL if vol else OUT
     # Each run is cached under its own parameters, so stopping the grid costs only the runs in flight and
-    # starting it again picks up where it left off. Delete CACHE to force the whole grid to run afresh.
-    cache = out.with_name(out.stem + "_cache")
+    # starting it again picks up where it left off. Delete the cache to force the whole grid to run afresh.
+    # --down shares the --fine cache: the two grids differ only in which scales they ask for, and the overlap
+    # at 0.05 is the same 20 runs under both.
+    cache = (OUT_FINE if down else out).with_name((OUT_FINE if down else out).stem + "_cache")
     cache.mkdir(parents=True, exist_ok=True)
 
     def run(a):
