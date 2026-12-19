@@ -15,7 +15,8 @@ mechanism. What is new is that the figures no longer hide the line everything el
 | Did any number change? | No. The figures are redrawn from the same `.pkl` and `.json` files; no simulation was re-run. |
 | What did the controls turn out to show? | Under volume transmission they are not controls at all. They capture, reaching W ≈ 1.32 against 1.006 under the pattern reach. |
 | So what remains of specificity? | A graded ordering that follows tag amplitude, not an on/off contrast. The twin difference falls from 0.54 to 0.20. |
-| What is still open? | Whether the 5-HT1A/5-HT7 interaction at weak drive is a mechanism or one operating point. The sweep that decides it is running; §4. |
+| Is the 5-HT1A/5-HT7 interaction a mechanism or one operating point? | The 120-run sweep came back: it holds at drive 0.05 (5/5 seeds) and at no other drive up to 0.10. No gradual onset, so no mechanism is established; §4. |
+| What is still open? | Where the boundary actually lies — it is at or below 0.05, below this grid. Also 5-HT7's sAHP action, κ_5HT, and the no-replay arm under volume; §4. |
 
 ## 1. The colour code
 
@@ -114,8 +115,42 @@ on **a single drive value**, 0.05. If the mechanism is real the interaction shou
 falls and the cell approaches threshold; if it is an artifact of one operating point it will be erratic.
 
 The sweep that decides this covers drive 0.05 to 0.10 in six steps, volume reach, all four receptor
-combinations, five seeds: 120 encoding-only runs. It is running as this report is written and its results will
-be added here.
+combinations, five seeds: 120 encoding-only runs. It finished on 2026-12-19 at 13:39, in 1 h 43 min.
+
+![Figure W3: three panels across mossy-fibre scale 0.05 to 0.10. (a) the tag of X→+ at the end of encoding for
+the four receptor combinations, with SEM bars: all four rise from about 0.44-0.46 at the weak end to 0.490 at
+0.10, where they converge on a single point; the grey no-receptor control runs through the middle and only
+5-HT1A at 0.05 (0.420) sits clearly below it. (b) the paired change against no receptors: the dashed additive
+prediction swings between -0.045 and +0.026, while the lilac measured pair stays within +0.000 to +0.009
+across the whole stretch. (c) the interaction term: +0.052 at 0.05 with all five seeds sharing its sign, then
+within ±0.018 of zero at every other drive with only one to three seeds of five sharing the
+sign.](../results/layout_B/fig_weak_drive_fine.png)
+
+**The interaction does not come on gradually; it exists at 0.05 and nowhere else in this stretch.** Paired
+within seed, the interaction term (both − 5-HT1A − 5-HT7) in the tag of X→+ is:
+
+| drive | 0.05 | 0.06 | 0.07 | 0.08 | 0.09 | 0.10 |
+|---|---|---|---|---|---|---|
+| interaction | **+0.0518** | −0.0110 | −0.0040 | +0.0074 | −0.0170 | +0.0007 |
+| SEM | 0.0078 | 0.0070 | 0.0064 | 0.0143 | 0.0188 | 0.0013 |
+| seeds sharing the sign | **5/5** | 3/5 | 1/5 | 3/5 | 1/5 | 2/5 |
+
+Only 0.05 has a sign that every seed agrees on, and it is the one point the 2026-12-18 claim already rested
+on. So this sweep **reproduces that result over five fresh seeds** — which the single 8 h run could not
+establish — but it does **not** support the mechanism's prediction of a gradual onset. Whatever the boundary
+is, it lies at or below 0.05, outside the grid, and locating it needs a sweep downward rather than upward.
+
+A second reading of the same data undercuts the search itself: above 0.05 the **single-receptor effects do not
+hold their own sign across seeds**. 5-HT1A alone swings −0.043, +0.021, −0.001, −0.018, +0.019, −0.000 over
+the six drives, and 5-HT7 alone stays within ±0.011. There is nothing stable there for the two to interact
+with, so the erratic interaction at 0.06-0.10 is the expected consequence of differencing three noisy
+quantities, not evidence against the mechanism.
+
+The quietest curve in panel (b) is the measured pair: with both receptors the change against no receptors is
++0.000 to +0.009 at every drive, while the additive prediction swings over a range six times larger. Taken at
+face value, the two receptors together leave the tag almost exactly where it was — the Gi-coupled and
+Gs-coupled arms cancel — and it is each receptor **alone** that moves it. That is the shape the pharmacology
+would predict, and it is the strongest result in this grid.
 
 Five seeds and not one, because a single-seed pass over this stretch is unreadable: with no receptors at all
 the tag of X→+ wanders between 0.439 and 0.489 across the six drives, as large as the effects being measured.

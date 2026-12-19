@@ -23,12 +23,15 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import ROOT  # noqa: E402
+from palette import CTRL, HT_1A, HT_7, HT_BOTH  # noqa: E402
 
 RES = ROOT / "results" / "layout_B"
-COMBOS = [("none", False, False, "#6b7280"),
-          ("5-HT1A only", True, False, "#1d4ed8"),
-          ("5-HT7 only", False, True, "#c2410c"),
-          ("both", True, True, "#b91c1c")]
+# palette.py: both receptors are 5-HT, so both are blue (5-HT1A dark, 5-HT7 light); the pair of them
+# together is a combination, so lilac; no receptor is the control, so grey.
+COMBOS = [("none", False, False, CTRL),
+          ("5-HT1A only", True, False, HT_1A),
+          ("5-HT7 only", False, True, HT_7),
+          ("both", True, True, HT_BOTH)]
 CLS = "X→+"
 
 rows = json.loads((RES / "weak_drive_sweep_fine.json").read_text())
@@ -61,9 +64,11 @@ fig, (ax, ax2, ax3) = plt.subplots(1, 3, figsize=(12.6, 3.9))
 plt.rcParams.update({"font.size": 8})
 
 # (a) the four tag curves
-for lbl, _, _, col in COMBOS:
+for lbl, _, _, col in COMBOS[1:] + COMBOS[:1]:      # control last: on top, not buried
     m, e = ms(t[lbl])
-    ax.errorbar(x, m, yerr=e, fmt="-o", ms=3.5, lw=1.4, capsize=2.5, color=col, label=lbl)
+    ctrl = lbl == "none"
+    ax.errorbar(x, m, yerr=e, fmt="-o", ms=4.5 if ctrl else 3.5, lw=2.2 if ctrl else 1.4,
+                capsize=2.5, color=col, label=lbl, zorder=5 if ctrl else 2)
 ax.set_xlabel("mossy-fibre scale onto the + cells")
 ax.set_ylabel(f"tag of {CLS} at the end of encoding")
 ax.set_title(f"(a) Tag across the weak-drive stretch ({len(SEEDS)} seeds)", fontsize=9, loc="left")
@@ -71,8 +76,9 @@ ax.legend(fontsize=7, frameon=False)
 
 # (b) the single effects and the sum they would make, against the measured pair
 ax2.axhline(0, color="k", lw=0.7)
-for key, col, style in (("5-HT1A only", "#1d4ed8", "-o"), ("5-HT7 only", "#c2410c", "-o"),
-                        ("sum", "#6b7280", "--"), ("both", "#b91c1c", "-s")):
+# "sum" is arithmetic, not a condition that was run, so it carries no modulator colour: black dashed.
+for key, col, style in (("5-HT1A only", HT_1A, "-o"), ("5-HT7 only", HT_7, "-o"),
+                        ("sum", "k", "--"), ("both", HT_BOTH, "-s")):
     m, e = ms(d[key])
     lbl = "sum of the two" if key == "sum" else "both, measured" if key == "both" else key
     ax2.errorbar(x, m, yerr=e, fmt=style, ms=4.5 if key == "both" else 3.5,
@@ -86,10 +92,10 @@ ax2.legend(fontsize=7, frameon=False)
 m, e = ms(inter)
 same = [int(np.sum(np.sign(inter[i]) == np.sign(m[i]))) for i in range(len(SCALES))]
 ax3.axhline(0, color="k", lw=0.7)
-ax3.errorbar(x, m, yerr=e, fmt="-o", ms=4.5, lw=1.8, capsize=3, color="#7c3aed")
+ax3.errorbar(x, m, yerr=e, fmt="-o", ms=4.5, lw=1.8, capsize=3, color=HT_BOTH)
 for xi, mi, ei, k in zip(x, m, e, same):
     ax3.annotate(f"{k}/{len(SEEDS)}", (xi, mi + np.sign(mi or 1) * (ei + 0.004)),
-                 ha="center", fontsize=6.5, color="#7c3aed")
+                 ha="center", fontsize=6.5, color=HT_BOTH)
 ax3.set_xlabel("mossy-fibre scale onto the + cells")
 ax3.set_ylabel("interaction in tag of X→+")
 ax3.set_title("(c) Where the receptors stop adding", fontsize=9, loc="left")
