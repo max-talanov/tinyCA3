@@ -14,10 +14,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from circuit import RESULTS
+from palette import C1, CTRL, DA, MIXW, MODU
 
-CONDS = [("pattern reach\n(baseline)", "", "#6b7280"),
-         ("volume reach", "_vol", "#c2410c"),
-         ("volume + 5-HT1A + 5-HT7", "_vol_girk_ht7", "#b91c1c")]
+# palette.py: the baseline reaches only the two modulated patterns, so grey. Under volume DA and 5-HT both
+# reach every cell, which is a combination, so lilac: lighter without the receptors, darker with them.
+CONDS = [("pattern reach\n(baseline)", "", CTRL),
+         ("volume reach", "_vol", MIXW),
+         ("volume + 5-HT1A + 5-HT7", "_vol_girk_ht7", MODU)]
+LS_COND = {"": "-", "_vol": (0, (5, 2)), "_vol_girk_ht7": (0, (1, 1.2))}
 CLASSES = ["X", "+", "X→+", "+→X", "=", "‖", "=→‖", "‖→=", "none"]
 LABEL = {"X": "X\n(DA)", "+": "+\n(5-HT)", "X→+": "X→+", "+→X": "+→X",
          "=": "=\n(twin of X)", "‖": "‖\n(twin of +)", "=→‖": "=→‖", "‖→=": "‖→=", "none": "never\nco-pres."}
@@ -50,15 +54,17 @@ ax.legend(fontsize=7.5, frameon=False)
 ax.set_ylim(0.95, 1.72)
 
 # (b) time course, modulated class X against its twin =
-for lbl, tag, col in CONDS:
-    for k, ls in (("X", "-"), ("=", "--")):
+for lbl, tag, _ in CONDS:
+    for k, col in (("X", DA), ("=", C1)):
         y = [data[lbl][k]["mean_at_h"][str(h)] for h in T_H]
-        ax2.plot(T_H, y, ls, color=col, marker="o", ms=3, lw=1.4,
+        ax2.plot(T_H, y, ls=LS_COND[tag], color=col, marker="o", ms=3,
+                 lw=2.0 if k == "=" else 1.5, zorder=4 if k == "=" else 2,
                  label=f"{k}, {lbl.splitlines()[0]}")
 ax2.axhline(1.0, color="k", lw=0.7, ls=":")
 ax2.set_xlabel("time (h)")
 ax2.set_ylabel("W")
-ax2.set_title("(b) X (solid) and its twin = (dashed)", fontsize=9, loc="left")
+ax2.set_title("(b) X (DA, orange-red) against its twin = (control, grey); line style is the reach",
+              fontsize=9, loc="left")
 ax2.legend(fontsize=6.5, frameon=False, ncol=1)
 
 for a in (ax, ax2):

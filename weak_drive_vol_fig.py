@@ -18,12 +18,15 @@ import numpy as np  # noqa: E402
 
 from circuit import ROOT  # noqa: E402
 from class_stats import SEEDS, final_weight, load  # noqa: E402
+from palette import CTRL, HT_1A, HT_7, HT_BOTH  # noqa: E402
 
 RES = ROOT / "results" / "layout_B"
-COMBOS = [("none", "_vol", False, False, "#6b7280"),
-          ("5-HT1A only", "_vol_girk", True, False, "#1d4ed8"),
-          ("5-HT7 only", "_vol_ht7", False, True, "#c2410c"),
-          ("both", "_vol_girk_ht7", True, True, "#b91c1c")]
+# palette.py: both receptors are 5-HT, so both are blue (5-HT1A dark, 5-HT7 light); the pair together is a
+# combination, so lilac; no receptor is the control, so grey.
+COMBOS = [("none", "_vol", False, False, CTRL),
+          ("5-HT1A only", "_vol_girk", True, False, HT_1A),
+          ("5-HT7 only", "_vol_ht7", False, True, HT_7),
+          ("both", "_vol_girk_ht7", True, True, HT_BOTH)]
 CLASSES = ["X", "+", "X→+", "+→X", "=", "‖"]
 SCALE = 0.05
 
@@ -36,10 +39,12 @@ plt.rcParams.update({"font.size": 8})
 ax, ax2, ax3 = axes
 
 # (a) tag of X→+ against drive scale
-for lbl, _, g_on, h_on, col in COMBOS:
+for lbl, _, g_on, h_on, col in COMBOS[1:] + COMBOS[:1]:      # control last: on top, not buried
     pts = sorted([(r["scale"], r["Tt"]["X→+"]) for r in sweep
                   if r["reach"] == "volume" and (r["g"] > 0) == g_on and (r["ht7"] > 0) == h_on])
-    ax.plot([p[0] for p in pts], [p[1] for p in pts], "-o", ms=3.5, lw=1.4, color=col, label=lbl)
+    ctrl = lbl == "none"
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], "-o", ms=4.5 if ctrl else 3.5,
+            lw=2.2 if ctrl else 1.4, color=col, label=lbl, zorder=5 if ctrl else 2)
 ax.axvline(SCALE, color="k", lw=0.7, ls=":")
 ax.set_xscale("log")
 ax.set_xlabel("mossy-fibre scale onto the + cells")
@@ -50,9 +55,12 @@ ax.legend(fontsize=7, frameon=False)
 # (b) W at 8 h of X→+, one line per seed
 x = np.arange(len(COMBOS))
 for i, s in enumerate(SEEDS):
-    ax2.plot(x, [w8[lbl]["X→+"][i] for lbl, *_ in COMBOS], "-o", ms=3.5, lw=1.0,
-             color=plt.cm.viridis(i / 4), label=f"seed {s}")
-ax2.plot(x, [w8[lbl]["X→+"].mean() for lbl, *_ in COMBOS], "-s", ms=6, lw=2.2, color="k", label="mean")
+    ax2.plot(x, [w8[lbl]["X→+"][i] for lbl, *_ in COMBOS], "-o", ms=3.0, lw=0.9,
+             color=str(0.34 + 0.085 * i), label=f"seed {s}", zorder=2)  # seeds carry no modulator meaning
+mean = [w8[lbl]["X→+"].mean() for lbl, *_ in COMBOS]
+ax2.plot(x, mean, "-", lw=2.2, color="k", label="mean", zorder=4)
+ax2.scatter(x, mean, s=70, marker="s", zorder=5, edgecolor="k", linewidth=0.8,
+            c=[c for *_, c in COMBOS])
 ax2.set_xticks(x)
 ax2.set_xticklabels([lbl for lbl, *_ in COMBOS], rotation=20, ha="right", fontsize=7)
 ax2.set_ylabel("W of X→+ at 8 h")

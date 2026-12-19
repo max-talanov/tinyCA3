@@ -41,7 +41,7 @@ CTRL_CLASSES = (PC, PD, f"{PC}→{PD}", f"{PD}→{PC}", "none")
 MIX_CLASSES = (f"{PD}→{PA}", f"{PA}→{PD}") if PMIX else ()
 ALL_CLASSES = MOD_CLASSES + CTRL_CLASSES + MIX_CLASSES
 TWIN = {PA: PC, PB: PD, f"{PA}→{PB}": f"{PC}→{PD}", f"{PB}→{PA}": f"{PD}→{PC}"}
-# Colour code (palette.py): DA-gated reds, 5-HT-gated oranges, unmodulated twins greys, never co-presented black.
+# Colour code (palette.py): DA-gated orange-red, 5-HT-gated blue, unmodulated twins grey, never co-presented black.
 # Line style: solid, except never co-presented (dash-dot) and the mixed classes (dash-dot-dot); dashed is kept for
 # the PRP block and dotted for no replay.
 CCOL = class_colours(PA, PB, PC, PD)
@@ -129,7 +129,7 @@ def main():
         ax.axhline(1.0, color="0.6", lw=0.6)
         ax.set_xscale("log")
         ax.set_xlim(tg[0], 8.0)
-        ax.set_title(f"{c}: warm = DA- or 5-HT-gated, grey = unmodulated twin"
+        ax.set_title(f"{c}: orange-red = DA-gated, blue = 5-HT-gated, grey = unmodulated twin"
                      f"{', dash-dot-dot = mixed' if PMIX else ''} ({len(per_seed)} seeds, band: range)",
                      fontsize=8)
         ax.set_ylabel("mean 1 + T̃ + z per synapse class")
