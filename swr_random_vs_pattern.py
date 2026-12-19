@@ -46,14 +46,18 @@ Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern
 Seeds run as separate processes (one NEURON run per process, one thread each); --merge joins their JSON.
 """
 import argparse
+import glob
 import json
 import math
 import os
+from math import comb
 
 # One thread per process, as in weak_drive_sweep.py: a NEURON run gets nothing from a threaded BLAS.
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
            "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
+
+import pathlib  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -90,6 +94,13 @@ def one_seed(seed, n_events):
     enc = circ.run_block(ENC_START_MS + len(PATTERN_ORDER) * ENC_STEP_MS, Tt0, z0, P0, block=0)
     circ.clear_schedules()
     state = {"encoded": (enc["Tt"], enc["z"]), "naive": (Tt0, z0)}
+    # Diagnostic, printed and stored: if encoding had silently done nothing the encoded arm would be the naive
+    # arm under another name, and "no completion on the encoded circuit" would mean nothing at all.
+    from circuit import class_synapse_masks
+    masks = class_synapse_masks(circ)
+    enc_tag = {k: float(enc["Tt"][m].mean()) for k, m in masks.items() if m.any()}
+    print(f"seed {seed}  encoded tags: "
+          + "  ".join(f"{k} {v:.3f}" for k, v in enc_tag.items()), flush=True)
 
     rng = np.random.default_rng((seed, 20261219))
     circ.set_state(replay=True)
@@ -124,7 +135,7 @@ def one_seed(seed, n_events):
                             intrusion=len(fired & set(out)) / len(out) if out else float("nan"),
                             cued_fired=len(fired & cued) / len(cued)))
             print(f"seed {seed}  {which:7s} {k}  done", flush=True)
-    return rows
+    return rows, enc_tag
 
 
 def summarise(rows):
@@ -159,6 +170,23 @@ def summarise(rows):
     return out
 
 
+def p_chance(nk, draws):
+    """P(at least 80% of a pattern of nk cells is in a random draw of `draws` from 25): the null of
+    replay_stats.py, used here to ask whether a replay count is more than the active-cell count already gives."""
+    need = math.ceil(0.8 * nk)
+    return sum(comb(nk, x) * comb(len(CELL_IDS) - nk, draws - x)
+               for x in range(need, min(nk, draws) + 1) if 0 <= draws - x <= len(CELL_IDS) - nk) / comb(
+        len(CELL_IDS), draws)
+
+
+def swt_rows():
+    """The SWT positive-control events, if --swt has been run."""
+    rows = []
+    for f in sorted(glob.glob(str(RES / "swr_swt_control_s*.json"))):
+        rows += json.loads(pathlib.Path(f).read_text())["events"]
+    return rows
+
+
 def figure(rows, summary):
     import matplotlib
     matplotlib.use("Agg")
@@ -172,7 +200,7 @@ def figure(rows, summary):
              (("encoded", "random"), CTRL, "random cue, encoded", "-", 2.2),
              (("naive", "pattern"), MODU, "pattern cue, nothing encoded", (0, (4, 2)), 1.4),
              (("naive", "random"), C1, "random cue, nothing encoded", (0, (1, 1.5)), 1.4)]
-    fig, (ax, ax2, ax3) = plt.subplots(1, 3, figsize=(12.6, 3.9))
+    fig, (ax, ax2, ax3, ax4) = plt.subplots(1, 4, figsize=(16.4, 3.9))
     plt.rcParams.update({"font.size": 8})
     x = np.array(FRACS)
 
@@ -188,6 +216,14 @@ def figure(rows, summary):
     ax.legend(fontsize=7, frameon=False)
     ax2.set_title("(b) Completion of the cued pattern", fontsize=9, loc="left")
     ax2.set_ylabel("fraction of the uncued members that fire")
+    # Fixed axes. These readouts are flat at zero, and on an auto-scaled axis a mean of 0.02 cells fills the
+    # panel and reads as an effect. The scales below are the ones the quantities would occupy if the network
+    # completed patterns at all: a full pattern's worth of recruited cells, and completion from none to all.
+    ax.set_ylim(0, max(len(PATTERNS[k]) for k in BASIC) * 0.5)
+    ax2.set_ylim(0, 1)
+    for a, note in ((ax, "a completed pattern would reach the top of this axis"),
+                    (ax2, "1.0 = the pattern completes every time")):
+        a.annotate(note, (0.5, 0.94), xycoords="axes fraction", ha="center", fontsize=6.5, color="0.35")
     for a in (ax, ax2):
         a.set_xlabel("fraction of the pattern driven by the cue")
         a.set_xticks(x)
@@ -201,10 +237,37 @@ def figure(rows, summary):
     ax3.axhline(0, color="k", lw=0.7)
     ax3.set_xticks(xs, [f"{k}\n({len(PATTERNS[k])} cells)" for k in BASIC])
     ax3.set_ylabel("completion, pattern cue − random cue")
+    ax3.set_ylim(-1, 1)
+    ax3.annotate("+1 = the pattern cue always completes and the random cue never does",
+                 (0.5, 0.94), xycoords="axes fraction", ha="center", fontsize=6.5, color="0.35")
     ax3.set_title("(c) What cueing the pattern itself buys", fontsize=9, loc="left")
     ax3.legend(fontsize=7, frameon=False)
 
-    for a in (ax, ax2, ax3):
+    # (d) the positive control: the pilot's own trigger, which does respond to the learned weights
+    ctrl = swt_rows()
+    if ctrl:
+        obs, exp, means = {}, {}, {}
+        for which in CIRCUITS:
+            sel = [r for r in ctrl if r["circuit"] == which and not r["runaway"]]
+            means[which] = float(np.mean([r["n_active"] for r in sel]))
+            obs[which] = [sum(r["frac"][k] >= 0.8 for r in sel) for k in BASIC]
+            exp[which] = [sum(p_chance(len(PATTERNS[k]), r["n_active"]) for r in sel) for k in BASIC]
+        xs = np.arange(len(BASIC))
+        ax4.bar(xs - 0.2, [o / e if e else np.nan for o, e in zip(obs["encoded"], exp["encoded"])], 0.4,
+                color=DA, edgecolor="k", linewidth=0.4, label=f"encoded ({means['encoded']:.1f} cells/event)")
+        ax4.bar(xs + 0.2, [o / e if e else np.nan for o, e in zip(obs["naive"], exp["naive"])], 0.4,
+                color=C1, edgecolor="k", linewidth=0.4, hatch="//",
+                label=f"nothing encoded ({means['naive']:.1f} cells/event)")
+        ax4.axhline(1, color="k", lw=0.9)
+        ax4.annotate("1.0 = exactly what chance gives for that many active cells",
+                     (0.5, 0.94), xycoords="axes fraction", ha="center", fontsize=6.5, color="0.35")
+        ax4.set_xticks(xs, list(BASIC))
+        ax4.set_ylim(0, 2)
+        ax4.set_ylabel("replays observed / expected by chance")
+        ax4.set_title("(d) Control: the pilot's own trigger", fontsize=9, loc="left")
+        ax4.legend(fontsize=7, frameon=False, loc="upper right", bbox_to_anchor=(1.0, 0.92))
+
+    for a in (ax, ax2, ax3, ax4):
         a.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     fig.savefig(RES / "fig_swr_random_vs_pattern.png", dpi=170)
@@ -221,11 +284,53 @@ def report(summary):
                   f"   runaway {p_['n_runaway']}+{r_['n_runaway']} of {p_['n'] + r_['n']}")
 
 
+def swt_control(seed, n_events):
+    """Positive control: the pilot's OWN trigger, on the encoded and the naive circuit.
+
+    The cue arms recruit nothing, and a flat zero cannot be read until something in this bench is shown to be
+    able to move. schedule_swr is what run_pilot.py fires at every SWR event: 4 of the 10 SWT cells, reaching
+    PYR sparsely. If learned weights contribute anything to a replay, the trigger must light more cells on the
+    encoded circuit than on the naive one, where W = 1 everywhere. Same trigger, same event numbers, so the
+    two differ only in the weights.
+    """
+    from circuit import Circuit, CircuitParams
+    circ = Circuit(CircuitParams(seed=seed))
+    n = len(circ.p1)
+    Tt0, z0 = np.zeros(n, np.float64), np.zeros(n, np.float64)
+    P0 = np.zeros(len(CELL_IDS), np.float64)
+    circ.set_state(replay=False)
+    for i, k in enumerate(PATTERN_ORDER):
+        circ.schedule_encoding(k, ENC_START_MS + i * ENC_STEP_MS)
+    enc = circ.run_block(ENC_START_MS + len(PATTERN_ORDER) * ENC_STEP_MS, Tt0, z0, P0, block=0)
+    circ.clear_schedules()
+    state = {"encoded": (enc["Tt"], enc["z"]), "naive": (Tt0, z0)}
+
+    circ.set_state(replay=True)
+    rows = []
+    for which in CIRCUITS:
+        Tt, z = state[which]
+        for ev in range(n_events):
+            circ.schedule_swr(SWR_AT_MS, event=ev)       # the same subset of SWT cells in both circuits
+            r = circ.run_block(EVENT_MS, Tt, z, P0, block=1000 + ev)
+            circ.clear_schedules()
+            fired = {c for c in CELL_IDS
+                     if np.any((r["spikes"][("PYR", c)] > SWR_AT_MS - 5)
+                               & (r["spikes"][("PYR", c)] < EVENT_MS - 10))}
+            frac = {k: len(fired & set(PATTERNS[k])) / len(PATTERNS[k]) for k in BASIC}
+            rows.append(dict(seed=seed, circuit=which, event=ev, n_active=len(fired),
+                             runaway=len(fired) >= RUNAWAY, frac=frac,
+                             replayed=[k for k in BASIC if frac[k] >= 0.8]))
+        m = np.mean([r_["n_active"] for r_ in rows if r_["circuit"] == which])
+        print(f"seed {seed}  SWT trigger, {which:7s}: mean active {m:.2f}", flush=True)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--events", type=int, default=12, help="events per arm, circuit and pattern")
     ap.add_argument("--merge", action="store_true", help="join the per-seed JSON files, summarise, draw")
+    ap.add_argument("--swt", action="store_true", help="the positive control: the pilot's own SWR trigger")
     ap.add_argument("--figure-only", action="store_true", help="redraw from the merged JSON")
     args = ap.parse_args()
 
@@ -250,10 +355,17 @@ def main():
         report(summary)
         return
 
-    rows = one_seed(args.seed, args.events)
+    if args.swt:
+        rows = swt_control(args.seed, args.events)
+        out = RES / f"swr_swt_control_s{args.seed}.json"
+        out.write_text(json.dumps(dict(seed=args.seed, events=rows), indent=1, ensure_ascii=False))
+        print(f"saved {out}  ({len(rows)} events)")
+        return
+
+    rows, enc_tag = one_seed(args.seed, args.events)
     out = RES / f"swr_random_vs_pattern_s{args.seed}.json"
     out.write_text(json.dumps(dict(seed=args.seed, events_per_cell=args.events, cue_weight=CUE_W,
-                                   events=rows), indent=1, ensure_ascii=False))
+                                   encoded_tags=enc_tag, events=rows), indent=1, ensure_ascii=False))
     print(f"saved {out}  ({len(rows)} events)")
 
 
