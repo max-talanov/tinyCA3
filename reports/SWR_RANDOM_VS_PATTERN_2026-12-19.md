@@ -1,5 +1,5 @@
-# SWR: random cue against pattern cue — the model amplifies, it does not complete (report of 2026-12-19,
-extended 2026-12-20 with the inhibition and gain sweep)
+# SWR: random cue against pattern cue — the model does not complete patterns, but capture does steer replay
+(report of 2026-12-19, extended 2026-12-20 with the inhibition and gain sweep and the 8 h weights)
 
 In the pilot an SWR event is seeded by firing 4 of the 10 SWT trigger cells, which reach the pyramidal cells
 sparsely (`p8_prob = 0.3`). The event therefore starts from a handful of cells nobody chose, and whatever
@@ -9,10 +9,17 @@ that readout against a hypergeometric null. What has never been asked is the que
 > Is the pattern in the output because the recurrent weights completed it, or because the random seed landed
 > on it?
 
-This report answers that. The short version: **the stored patterns are not attractors.** Cueing a pattern's
-own cells recruits nothing at all. The learned weights do something — they raise the number of cells an event
-lights by about 2.7 — but that extra activity is not pattern-selective. The model amplifies; it does not
-complete.
+This report answers that. The short version comes in two parts.
+
+**The stored patterns are not attractors.** Cueing a pattern's own cells recruits nothing at all, at the
+calibrated brain state or at any of twelve settings of inhibition and recurrent gain. A partial cue cannot
+pull the rest of a pattern in.
+
+**But capture does steer replay.** With the weights each condition ends its 8 h with, the pilot's broad
+trigger replays the captured patterns X and + about **2.2 times as often as chance**, and the uncaptured = and
+‖ at about **0.25**. Against the same trigger on weights with no capture, capture raises the participation of
+X and + and lowers that of = and ‖ **in every one of five seeds**. The weights do not complete a pattern from a
+fragment. They bias the competition over which cells a broadly seeded event lights (§6).
 
 ## Summary
 
@@ -22,8 +29,11 @@ complete.
 | Does cueing the pattern beat cueing the same number of random cells? | No. Both are zero; the difference is 0.000 at every pattern. |
 | Is that just because the bench cannot detect recruitment? | No. The positive control detects it easily: the pilot's own trigger lights 2.73 ± 0.30 more cells on the encoded circuit than the naive one, 5/5 seeds. |
 | So the learned weights do something? | Yes — gain. Mean active cells 10.32 encoded against 7.59 naive, and runaway events (≥23 cells) appear only on the encoded circuit, 7 against 0. |
-| Is the extra activity pattern-selective? | No. Replays observed / expected-by-chance are 1.21, 1.16, 0.60, 1.13 — chance, once you account for there being more active cells. |
-| What does "replay" mean in this model, then? | The trigger's random seed, amplified. Not pattern completion. |
+| Is the extra activity pattern-selective? | Not with the weights just after encoding, when all four patterns are tagged: replays observed / expected 1.21, 1.16, 0.60, 1.13. Yes with the weights after capture; see the last rows. |
+| What does "replay" mean in this model, then? | A broadly seeded event whose membership is biased by the weights. Not completion from a fragment. |
+| Does capture change which cells a replay lights? | Yes. On the 8 h weights, STC against no STC: participation of X +0.024 and + +0.021, of = −0.011 and ‖ −0.015, each 5/5 seeds; §6. |
+| How does that look in the pilot's own readout? | X and + replayed 2.24× and 2.26× chance with STC, about 1.45× without it; = and ‖ at 0.28× and 0.23×. |
+| Do DA and 5-HT differ here? | No. +0.024 against +0.021, as everywhere else in the model. |
 | Is completion just inhibited out of existence? | No. Swept over 12 settings of the two free replay constants, including no inhibition at all and 4× the recurrent gain: the network goes from silence straight to a whole-network burst, with no regime in between where the stored pattern is what spreads; §5. |
 
 ## 1. The test
@@ -125,13 +135,25 @@ Against the hypergeometric null, holding each event's own active-cell count fixe
 | **ratio** | **1.21** | **1.16** | **0.60** | **1.13** |
 | naive, ratio | 0.68 | 1.45 | 1.03 | 0.00 |
 
-Every ratio is about 1. The encoded circuit's extra replays are entirely accounted for by its having more
-active cells. **The weights add gain, not selectivity.**
+Every ratio is about 1. With the weights **just after encoding**, the encoded circuit's extra replays are
+accounted for by its having more active cells: the weights add gain, not selectivity. At this point all four
+patterns are tagged (T̃ 0.39–0.64 inside every pattern), so no pattern has much of an advantage over another
+in the competition for an event. That changes once capture has made the weights unequal (§6).
 
-This agrees with the model's own existing null, which had not been read this way:
-`replay_stats_mod10_gate30.json` covers 80 events × 5 seeds and finds **5 significant replays in 400 events**
-(4 for `+` on seed 3, 1 for `X` on seed 5). That number has been in the repository since the pilot ran; it
-says the replays were at chance, and nobody drew the conclusion.
+**Correction (2026-12-20).** The first version of this section said that the pilot's own replay statistics
+"say the replays were at chance". That was a misreading. `replay_stats_mod10_gate30.json` reports **5
+significant events in 400**, but that counts individual events passing a Bonferroni test, which is a much
+stricter question than whether a pattern is replayed more often than chance overall. Its aggregate counts,
+pooled over the five seeds, are:
+
+| | X | + | = | ‖ |
+|---|---|---|---|---|
+| pilot, observed | 22 | 65 | 8 | 6 |
+| pilot, expected by chance | 11.0 | 30.7 | 11.9 | 18.2 |
+| **ratio** | **1.99** | **2.12** | **0.67** | **0.33** |
+
+So the pilot's replays were **biased toward the modulated patterns all along**, at about twice chance, in
+close agreement with the 8 h measurement of §6. The conclusion that they were at chance is withdrawn.
 
 ## 3. Why focal cues do nothing, and broad ones do
 
@@ -152,14 +174,14 @@ cannot summon a cell that the trigger missed.
 
 ## 4. What this costs the earlier reports
 
-Anywhere an earlier report says an SWR event "replayed pattern k", the defensible reading is that **≥80% of
-k's cells were active in that event**, which at these activity levels happens about as often as chance
-predicts. It is a description of the output, not evidence of pattern completion. Results that depend on
-replay being pattern-specific — chiefly the replay-driven capture in
-[WEIGHTS_AND_REPLAY_2026-12-04.md](WEIGHTS_AND_REPLAY_2026-12-04.md) and the
-replay-gated arms of the pilot — need re-reading in that light. The plasticity those events drive is real;
-what is not established is that it is directed at the stored pattern rather than at whichever cells the
-trigger happened to light.
+Less than this section first said (see the correction in §2.3). Where an earlier report says an SWR event
+"replayed pattern k", that means **≥80% of k's cells were active in that event**. It is not evidence that the
+network completed k from a fragment, and nothing in the model does that. But the events are **not** random
+with respect to the patterns. Once capture has made the weights unequal, events land on the captured patterns
+about twice as often as chance (§6). The replay-driven results in
+[WEIGHTS_AND_REPLAY_2026-12-04.md](WEIGHTS_AND_REPLAY_2026-12-04.md) and the replay-gated arms of the pilot
+are therefore directed at the stored patterns, through biased competition rather than through attractor
+completion. They should be described that way.
 
 Nothing here touches the encoding-side results: the tags, the PRP gate, volume transmission, the receptors
 and the drive sweeps are all measured at the end of encoding, before any SWR event.
@@ -213,7 +235,81 @@ also the most censored cell in the table, 88% of its events discarded as runaway
 So the §2 result does not rest on the calibrated brain state. The recurrent collaterals in this model are a
 gain on input already present at every setting tested; raising that gain produces a seizure, not a memory.
 
-## 6. What would make the patterns attractors
+## 6. The 8 h weights: capture steers which cells a replay lights
+
+The comparison in §2 asked whether weights change replay, using the weights just after encoding, when every
+pattern is tagged. The question the earlier reports actually depend on is different. After capture, X and +
+sit at W ≈ 1.5 and = and ‖ at W ≈ 1.0. Does that difference change what an event lights?
+
+Each condition's own 8 h weights were read from the saved pilot runs and the pilot's trigger (`schedule_swr`)
+was fired on them. The trigger subsets and the background-noise streams are the same in every condition, so
+the events are paired and the conditions differ only in the weights:
+
+| condition | file | W at 8 h |
+|---|---|---|
+| **STC** | `pilot_s*_mod10_gate30.pkl` | X, + ≈ 1.5; =, ‖ ≈ 1.006 |
+| **PRP block** | `pilot_s*_mod10_gate30_prpblock.pkl` | 1.0 everywhere |
+| **no STC** | `pilot_s*_mod10_gate30_nostc.pkl` (seed 1: its `_trace` run) | 1.0 everywhere |
+
+80 events × 3 conditions × 5 seeds = 1200 events, none of them runaway. The synapse order of every saved file
+is checked against the circuit rebuilt from the same seed before its weights are used.
+
+The readout is **participation excess**: for each event, the fraction of pattern k's cells that fired minus
+the fraction expected by chance given how many cells fired (n_active / 25). Zero is chance and positive means
+the event is biased toward k. It is continuous, so it is more sensitive than the 80% threshold, which is
+reported as well.
+
+![Figure S3: four panels. (a) participation excess per pattern for STC (each pattern in its own colour), PRP
+block (white, hatched) and no STC (green): X and + are above zero and = and ‖ below in every condition, with
+wide error bars from seed-to-seed differences in wiring. (b) the paired difference, STC minus no STC and STC
+minus PRP block: about +0.024 for X and +0.021 for +, about −0.011 for = and −0.015 for ‖, each bar marked
+5/5 seeds. (c) replays observed over expected: X and + at 2.24 and 2.26 with STC against about 1.45 without
+it, and = and ‖ well below 1 in every condition. (d) event size: STC lights 0.47 more cells than no STC and
+0.43 more than the PRP block, 5/5 seeds each.](../results/layout_B/fig_swr_w8h.png)
+
+### 6.1 Paired within seed: the effect of capture
+
+| pattern | STC − no STC | seeds | STC − PRP block | seeds |
+|---|---|---|---|---|
+| X (DA) | **+0.0242 ± 0.0049** | 5/5 | **+0.0245 ± 0.0052** | 5/5 |
+| + (5-HT) | **+0.0211 ± 0.0058** | 5/5 | **+0.0226 ± 0.0056** | 5/5 |
+| = (control) | **−0.0114 ± 0.0028** | 5/5 | **−0.0129 ± 0.0027** | 5/5 |
+| ‖ (control) | **−0.0147 ± 0.0028** | 5/5 | **−0.0136 ± 0.0030** | 5/5 |
+
+Every entry has the sign every seed agrees on. Capture pulls the trigger's events toward the captured
+patterns and away from the uncaptured ones. The PRP block and no STC give the same numbers to within 0.002,
+as they should, since both end at W = 1.
+
+It is a competition, not just extra gain. The captured patterns gain and the uncaptured ones lose, while the
+event grows by only half a cell (+0.47 against no STC, +0.43 against the PRP block, 5/5 seeds each). A pure
+gain would raise every pattern's participation in proportion. What happens instead is that the strengthened
+synapses decide which of the marginal cells cross threshold.
+
+### 6.2 In the pilot's own readout
+
+| | X | + | = | ‖ |
+|---|---|---|---|---|
+| STC, observed / expected | **18 / 8.0 = 2.24** | **55 / 24.3 = 2.26** | 2 / 7.2 = 0.28 | 3 / 13.2 = 0.23 |
+| PRP block | 8 / 5.6 = 1.43 | 26 / 18.2 = 1.43 | 3 / 3.8 = 0.79 | 3 / 8.8 = 0.34 |
+| no STC | 8 / 5.4 = 1.49 | 26 / 17.6 = 1.47 | 2 / 3.4 = 0.58 | 3 / 8.4 = 0.36 |
+
+Capture roughly doubles the number of events that replay X (8 → 18) and + (26 → 55), and these STC ratios
+match the pilot's own pooled ratios in §2.3 (1.99 and 2.12) closely.
+
+### 6.3 What this does not show
+
+- **The baseline without capture is not zero.** With W = 1 everywhere, X and + still sit above chance (about
+  1.45×) and = and ‖ below. Panel (a) shows this varies a lot between seeds (SEM 0.04–0.06 on the absolute
+  excess), so it comes from each seed's fixed wiring and trigger connectivity, and across five seeds it is not
+  distinguishable from zero. The paired contrast cancels it, which is why §6.1 is the result and the
+  absolute values are not.
+- **DA and 5-HT do not differ** (+0.024 against +0.021), for the same reason as everywhere else: they feed one
+  synthesis trigger through κ = 1.0.
+- **It is not completion.** None of this contradicts §2 and §5. A focal cue still recruits nothing. The bias
+  shows up only when the event is seeded broadly and the weights choose among the cells already near
+  threshold.
+
+## 7. What would make the patterns attractors
 
 Not attempted here, in rough order of how much they change:
 
@@ -228,7 +324,7 @@ Not attempted here, in rough order of how much they change:
    burst and cannot hold a partial assembly at a stable size. Feedback inhibition is the standard way a
    network gets a regime between silence and ignition, and this circuit has none.
 
-## 6. Reproducing
+## 8. Reproducing
 
 ```bash
 # the cue arms: one process per seed, then merge and draw
@@ -248,4 +344,10 @@ TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --m
 # the inhibition x gain sweep of section 5, then its figure
 for s in 1 2 3 4 5; do TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --seed $s --events 4 --sweep; done
 TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --sweep-figure
+```
+
+```bash
+# the 8 h weights of section 6: the pilot's trigger on each condition's saved weights, then the analysis
+for s in 1 2 3 4 5; do TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --seed $s --events 80 --w8h; done
+TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --w8h-figure
 ```

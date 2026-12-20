@@ -77,6 +77,11 @@ FRACS = (0.25, 0.5, 0.75)         # fraction of the pattern that the cue drives 
 SWEEP_INH = (0.0, 0.5, 1.0, 2.0)  # replay_inh_scale; 2.0 is the calibrated value
 SWEEP_P1 = (2.5, 5.0, 10.0)       # replay_p1_scale; 2.5 is the calibrated value
 SWEEP_FRAC = 0.5                  # one cue size for the sweep: half the pattern
+# --w8h: the pilot's own trigger on the weights each condition ended its 8 h with, read from the saved pilot
+# runs. STC captures in the modulated patterns (W of X and + about 1.5 at 8 h, = and ‖ about 1.0); the PRP
+# block and no-STC end with W = 1 everywhere. Asks whether capture changes which cells a replay lights.
+W8H_CONDS = (("STC", "_mod10_gate30"), ("PRP block", "_mod10_gate30_prpblock"),
+             ("no STC", "_mod10_gate30_nostc"))
 ARMS = ("pattern", "random")
 CIRCUITS = ("encoded", "naive")
 
@@ -348,6 +353,129 @@ def sweep_figure():
     print(f"saved {RES / 'fig_swr_inhibition_sweep.png'}")
 
 
+def w8h_analyse():
+    """Participation of each pattern in the trigger's events, against chance, per 8 h condition.
+
+    Participation excess of pattern k in one event = (fraction of k's cells that fired) - (n_active / 25), the
+    hypergeometric mean: zero is chance, positive is an event biased toward k. Averaged per seed, then over
+    seeds, so the SEM is between seeds. Runaway events are left out: with every cell active, every pattern
+    participates fully and the excess is zero by construction, which would only dilute the measure.
+    """
+    rows = []
+    for f in sorted(glob.glob(str(RES / "swr_w8h_s*.json"))):
+        rows += json.loads(pathlib.Path(f).read_text())["events"]
+    conds = [c for c, _ in W8H_CONDS]
+    seeds = sorted({r["seed"] for r in rows})
+    N = len(CELL_IDS)
+    res = {"seeds": seeds, "conds": conds, "per_cond": {}}
+    for c in conds:
+        ok = [r for r in rows if r["cond"] == c and not r["runaway"]]
+        exc = {k: [] for k in BASIC}
+        for sd in seeds:
+            sel = [r for r in ok if r["seed"] == sd]
+            for k in BASIC:
+                exc[k].append(float(np.mean([r["frac"][k] - r["n_active"] / N for r in sel])) if sel else np.nan)
+        obs = {k: int(sum(r["frac"][k] >= 0.8 for r in ok)) for k in BASIC}
+        exp = {k: float(sum(p_chance(len(PATTERNS[k]), r["n_active"]) for r in ok)) for k in BASIC}
+        allc = [r for r in rows if r["cond"] == c]
+        res["per_cond"][c] = dict(
+            n=len(allc), n_runaway=len(allc) - len(ok),
+            mean_active=float(np.mean([r["n_active"] for r in allc])),
+            mean_active_by_seed=[float(np.mean([r["n_active"] for r in allc if r["seed"] == sd])) for sd in seeds],
+            excess_by_seed=exc,
+            excess_mean={k: float(np.nanmean(v)) for k, v in exc.items()},
+            excess_sem={k: float(np.nanstd(v, ddof=1) / math.sqrt(np.sum(~np.isnan(v)))) for k, v in exc.items()},
+            replays_observed=obs, replays_expected=exp)
+    (RES / "swr_w8h.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    return res
+
+
+def w8h_figure(res):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    from palette import C1, C2, COLD, DA, HT, LS_PRP
+
+    # palette.py: STC is drawn in each pattern's own colour (X orange-red DA, + blue 5-HT, = and ‖ grey);
+    # the PRP block white, hatched, with a dashed edge; no STC green (STP only).
+    PCOL = {"X": DA, "+": HT, "=": C1, "‖": C2}
+    LBL = {"X": "X\nDA", "+": "+\n5-HT", "=": "=\ncontrol", "‖": "‖\ncontrol"}
+    conds, seeds = res["conds"], res["seeds"]
+    pc = res["per_cond"]
+    x = np.arange(len(BASIC))
+    w = 0.26
+    fig, axs = plt.subplots(1, 4, figsize=(16.4, 3.9), gridspec_kw=dict(width_ratios=(1.3, 1.1, 1.3, 0.7)))
+    ax, ax2, ax3, ax4 = axs
+    plt.rcParams.update({"font.size": 8})
+
+    def style(c, k):
+        if c == "STC":
+            return dict(color=PCOL[k], edgecolor="k", linewidth=0.5)
+        if c == "PRP block":
+            return dict(color="white", edgecolor=PCOL[k], linewidth=1.0, hatch="///", linestyle=LS_PRP)
+        return dict(color=COLD, edgecolor="k", linewidth=0.5)
+
+    legend = [Patch(facecolor="0.55", edgecolor="k", label="STC (each pattern in its own colour)"),
+              Patch(facecolor="white", edgecolor="0.3", hatch="///", linestyle=LS_PRP, label="PRP block"),
+              Patch(facecolor=COLD, edgecolor="k", label="no STC (STP only)")]
+
+    # (a) absolute participation: the seed-to-seed spread is the fixed wiring, the same in every condition
+    for j, c in enumerate(conds):
+        for i, k in enumerate(BASIC):
+            ax.bar(x[i] + (j - 1) * w, pc[c]["excess_mean"][k], w, yerr=pc[c]["excess_sem"][k], capsize=2,
+                   **style(c, k))
+    ax.axhline(0, color="k", lw=0.9)
+    ax.set_ylabel("participation excess (fraction fired − chance)")
+    ax.set_title("(a) Participation, per condition", fontsize=9, loc="left")
+    ax.legend(handles=legend, fontsize=6.5, frameon=False, loc="lower left")
+
+    # (b) the result: STC against each weight-free condition, paired within seed and trigger event
+    for j, ref in enumerate(("no STC", "PRP block")):
+        for i, k in enumerate(BASIC):
+            d = np.array(pc["STC"]["excess_by_seed"][k]) - np.array(pc[ref]["excess_by_seed"][k])
+            m, e = d.mean(), d.std(ddof=1) / math.sqrt(len(d))
+            ax2.bar(x[i] + (j - 0.5) * 0.36, m, 0.36, yerr=e, capsize=2, color=PCOL[k], edgecolor="k",
+                    linewidth=0.5, hatch=None if ref == "no STC" else "///", alpha=1.0 if ref == "no STC" else 0.6)
+            n_same = int(np.sum(np.sign(d) == np.sign(m)))
+            ax2.annotate(f"{n_same}/{len(d)}", (x[i] + (j - 0.5) * 0.36, m + np.sign(m) * (e + 0.002)),
+                         ha="center", va="bottom" if m > 0 else "top", fontsize=6)
+    ax2.axhline(0, color="k", lw=0.9)
+    ax2.set_ylabel("participation, STC − reference (paired)")
+    ax2.set_title("(b) What capture changes", fontsize=9, loc="left")
+    ax2.legend(handles=[Patch(facecolor="0.55", edgecolor="k", label="STC − no STC"),
+                        Patch(facecolor="0.55", edgecolor="k", hatch="///", alpha=0.6, label="STC − PRP block")],
+               fontsize=6.5, frameon=False, loc="lower left")
+
+    # (c) the pilot's own readout: events with >= 80% of the pattern active, over chance
+    for j, c in enumerate(conds):
+        for i, k in enumerate(BASIC):
+            e = pc[c]["replays_expected"][k]
+            ax3.bar(x[i] + (j - 1) * w, pc[c]["replays_observed"][k] / e if e else np.nan, w, **style(c, k))
+    ax3.axhline(1, color="k", lw=0.9)
+    ax3.set_ylabel("replays (≥80% of the pattern) observed / expected")
+    ax3.set_title("(c) The pilot's readout, against chance", fontsize=9, loc="left")
+
+    # (d) event size, paired within seed
+    for j, ref in enumerate(("no STC", "PRP block")):
+        d = np.array(pc["STC"]["mean_active_by_seed"]) - np.array(pc[ref]["mean_active_by_seed"])
+        ax4.bar(j, d.mean(), 0.6, yerr=d.std(ddof=1) / math.sqrt(len(d)), capsize=3, color="0.55",
+                edgecolor="k", linewidth=0.5, hatch=None if ref == "no STC" else "///")
+        ax4.annotate(f"{int(np.sum(d > 0))}/{len(d)} seeds", (j, d.mean() + 0.08), ha="center", fontsize=6.5)
+    ax4.axhline(0, color="k", lw=0.9)
+    ax4.set_xticks((0, 1), ("STC −\nno STC", "STC −\nPRP block"))
+    ax4.set_ylabel("active cells per event, difference")
+    ax4.set_title("(d) Event size", fontsize=9, loc="left")
+
+    for a in (ax, ax2, ax3):
+        a.set_xticks(x, [LBL[k] for k in BASIC])
+    for a in axs:
+        a.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(RES / "fig_swr_w8h.png", dpi=170)
+    print(f"saved {RES / 'fig_swr_w8h.png'}")
+
+
 def report(summary):
     for which in CIRCUITS:
         for f in FRACS:
@@ -458,6 +586,50 @@ def inhibition_sweep(seed, n_events):
     return rows
 
 
+def load_w8h(seed, suffix):
+    """T and z at 8 h of one pilot run. Seed 1 of the no-STC arm exists only as its --trace run, which has
+    the same simulation and more probes, so the trace file stands in for it."""
+    import pickle
+    for suf in (suffix, suffix + "_trace"):
+        f = RES / "seeds" / f"pilot_s{seed}{suf}.pkl"
+        if f.exists():
+            with open(f, "rb") as fh:
+                d = pickle.load(fh)
+            return d["Tt_final"], d["z_final"], d["p1_pre"], d["p1_post"], f.name
+    raise FileNotFoundError(f"no pilot run for seed {seed}, {suffix}")
+
+
+def w8h_replay(seed, n_events):
+    """Fire the pilot's trigger on each condition's 8 h weights: the same trigger subsets and the same noise
+    streams in every condition, so the events are paired and the conditions differ only in the weights."""
+    from circuit import Circuit, CircuitParams
+    circ = Circuit(CircuitParams(seed=seed))
+    pre, post = np.asarray(circ.p1_pre), np.asarray(circ.p1_post)   # cell indices, as run_pilot.py saves them
+    P0 = np.zeros(len(CELL_IDS), np.float64)
+    circ.set_state(replay=True)
+    rows = []
+    for cond, suffix in W8H_CONDS:
+        Tt, z, ppre, ppost, fname = load_w8h(seed, suffix)
+        # The saved weights index the synapses of the circuit that made them. Same seed, same wiring -- but
+        # checked, because a silent mismatch would hand each synapse another synapse's weight.
+        if not (np.array_equal(np.asarray(ppre), pre) and np.array_equal(np.asarray(ppost), post)):
+            raise RuntimeError(f"{fname}: synapse order differs from Circuit(seed={seed})")
+        for ev in range(n_events):
+            circ.schedule_swr(SWR_AT_MS, event=ev)
+            r = circ.run_block(EVENT_MS, np.asarray(Tt, float), np.asarray(z, float), P0, block=2000 + ev)
+            circ.clear_schedules()
+            fired = {c for c in CELL_IDS
+                     if np.any((r["spikes"][("PYR", c)] > SWR_AT_MS - 5)
+                               & (r["spikes"][("PYR", c)] < EVENT_MS - 10))}
+            rows.append(dict(seed=seed, cond=cond, event=ev, n_active=len(fired),
+                             runaway=len(fired) >= RUNAWAY, active=sorted(fired),
+                             frac={k: len(fired & set(PATTERNS[k])) / len(PATTERNS[k]) for k in BASIC}))
+        sel = [r_ for r_ in rows if r_["cond"] == cond]
+        print(f"seed {seed}  {cond:9s} ({fname}): mean active {np.mean([r_['n_active'] for r_ in sel]):.2f}"
+              f"  runaway {sum(r_['runaway'] for r_ in sel)}/{len(sel)}", flush=True)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=1)
@@ -466,6 +638,8 @@ def main():
     ap.add_argument("--swt", action="store_true", help="the positive control: the pilot's own SWR trigger")
     ap.add_argument("--sweep", action="store_true", help="sweep replay_inh_scale x replay_p1_scale")
     ap.add_argument("--sweep-figure", action="store_true", help="draw the sweep from its saved JSON")
+    ap.add_argument("--w8h", action="store_true", help="the trigger on each condition's 8 h weights")
+    ap.add_argument("--w8h-figure", action="store_true", help="analyse and draw the --w8h runs")
     ap.add_argument("--figure-only", action="store_true", help="redraw from the merged JSON")
     args = ap.parse_args()
 
@@ -488,6 +662,18 @@ def main():
         print(f"saved {OUT}  ({len(rows)} events, seeds {seeds})")
         figure(rows, summary)
         report(summary)
+        return
+
+    if args.w8h_figure:
+        w8h_figure(w8h_analyse())
+        return
+
+    if args.w8h:
+        rows = w8h_replay(args.seed, args.events)
+        out = RES / f"swr_w8h_s{args.seed}.json"
+        out.write_text(json.dumps(dict(seed=args.seed, conds=[c for c, _ in W8H_CONDS], events=rows),
+                                  indent=1, ensure_ascii=False))
+        print(f"saved {out}  ({len(rows)} events)")
         return
 
     if args.sweep_figure:
