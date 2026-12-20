@@ -70,6 +70,13 @@ EVENT_MS, SWR_AT_MS = 450.0, 200.0
 RUNAWAY = 23                      # the pilot's own threshold: at this many cells the event is not a replay
 CUE_W = 0.015                     # calibrated; see the header. w_swt = 0.006 is subthreshold for one synapse.
 FRACS = (0.25, 0.5, 0.75)         # fraction of the pattern that the cue drives directly
+# --sweep: the brain-state constants of the replay block, both marked free in circuit.py. The cue arms recruit
+# nothing at the calibrated pair (2.0, 2.5), and the obvious suspicion is that completion is inhibited out of
+# existence rather than absent. INH 0.0 is no basket-cell inhibition at all, the most permissive setting the
+# circuit allows; P1 10.0 is four times the calibrated recurrent gain.
+SWEEP_INH = (0.0, 0.5, 1.0, 2.0)  # replay_inh_scale; 2.0 is the calibrated value
+SWEEP_P1 = (2.5, 5.0, 10.0)       # replay_p1_scale; 2.5 is the calibrated value
+SWEEP_FRAC = 0.5                  # one cue size for the sweep: half the pattern
 ARMS = ("pattern", "random")
 CIRCUITS = ("encoded", "naive")
 
@@ -274,6 +281,73 @@ def figure(rows, summary):
     print(f"saved {RES / 'fig_swr_random_vs_pattern.png'}")
 
 
+def sweep_figure():
+    """Draw the replay_inh_scale x replay_p1_scale sweep: does any setting of the two free constants give
+    pattern completion? Panels (a) and (b) say what the network is doing at each point, (c) whether the
+    pattern cue beats the random one there."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rows = []
+    for f in sorted(glob.glob(str(RES / "swr_inhibition_sweep_s*.json"))):
+        rows += json.loads(pathlib.Path(f).read_text())["events"]
+    if not rows:
+        print("no sweep results")
+        return
+    INH = sorted({r["inh"] for r in rows})
+    P1 = sorted({r["p1"] for r in rows})
+    SEEDS = sorted({r["seed"] for r in rows})
+    # Inhibition levels carry no modulator meaning, so they are greys, darkest for the calibrated 2.0.
+    GREY = {i: c for i, c in zip(INH, ("#b0b0b0", "#8a8a8a", "#5f5f5f", "#1a1a1a"))}
+
+    fig, (ax, ax2, ax3) = plt.subplots(1, 3, figsize=(12.6, 3.9))
+    plt.rcParams.update({"font.size": 8})
+    for i in INH:
+        act = [np.mean([r["n_active"] for r in rows if r["inh"] == i and r["p1"] == p_]) for p_ in P1]
+        run = [np.mean([r["runaway"] for r in rows if r["inh"] == i and r["p1"] == p_]) for p_ in P1]
+        lbl = f"inhibition {i:g}" + (" (calibrated)" if i == 2.0 else "")
+        ax.plot(P1, act, "-o", ms=5, lw=1.8, color=GREY[i], label=lbl)
+        ax2.plot(P1, run, "-o", ms=5, lw=1.8, color=GREY[i])
+    ax.axhline(len(CELL_IDS), color="k", lw=0.8, ls=(0, (2, 2)))
+    ax.annotate("every cell in the network", (P1[0], len(CELL_IDS)), textcoords="offset points",
+                xytext=(2, -10), fontsize=6.5, color="0.35")
+    ax.set_ylabel("active cells per event")
+    ax.set_title("(a) What the cue sets off", fontsize=9, loc="left")
+    ax.legend(fontsize=7, frameon=False)
+    ax2.set_ylabel("fraction of events that run away (≥23 cells)")
+    ax2.set_ylim(0, 1)
+    ax2.set_title("(b) Runaway", fontsize=9, loc="left")
+
+    # (c) the question itself: pattern cue minus random cue, paired within seed, non-runaway events only
+    for i in INH:
+        m, e = [], []
+        for p_ in P1:
+            per = []
+            for sd in SEEDS:
+                sel = [r for r in rows if r["inh"] == i and r["p1"] == p_ and r["seed"] == sd
+                       and not r["runaway"]]
+                a = [r["recruited"] for r in sel if r["arm"] == "pattern"]
+                b = [r["recruited"] for r in sel if r["arm"] == "random"]
+                if a and b:
+                    per.append(np.mean(a) - np.mean(b))
+            m.append(np.mean(per) if per else np.nan)
+            e.append(np.std(per, ddof=1) / math.sqrt(len(per)) if len(per) > 1 else np.nan)
+        ax3.errorbar(P1, m, yerr=e, fmt="-o", ms=5, lw=1.8, capsize=3, color=GREY[i])
+    ax3.axhline(0, color="k", lw=0.9)
+    ax3.set_ylabel("recruited, pattern cue − random cue")
+    ax3.set_title("(c) Is any of it pattern-selective?", fontsize=9, loc="left")
+    ax3.annotate("above 0 = the stored pattern completes; it never does",
+                 (0.5, 0.03), xycoords="axes fraction", ha="center", fontsize=6.5, color="0.35")
+
+    for a in (ax, ax2, ax3):
+        a.set_xlabel("recurrent gain in replay (replay_p1_scale)")
+        a.set_xticks(P1)
+        a.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(RES / "fig_swr_inhibition_sweep.png", dpi=170)
+    print(f"saved {RES / 'fig_swr_inhibition_sweep.png'}")
+
+
 def report(summary):
     for which in CIRCUITS:
         for f in FRACS:
@@ -325,12 +399,73 @@ def swt_control(seed, n_events):
     return rows
 
 
+def inhibition_sweep(seed, n_events):
+    """Sweep the two free constants of the replay state, asking the cue question again at each point.
+
+    Encoding happens in the encoding state, which neither constant touches, so one encoding per seed serves
+    the whole grid: the scales are changed in place afterwards (set_inhibition_scale, and replay_p1_scale
+    followed by _apply_p1_weights). Only the encoded circuit is run here -- the naive one has nothing to
+    complete with at any gain.
+    """
+    from circuit import Circuit, CircuitParams, class_synapse_masks
+    circ = Circuit(CircuitParams(seed=seed))
+    n = len(circ.p1)
+    Tt0, z0 = np.zeros(n, np.float64), np.zeros(n, np.float64)
+    P0 = np.zeros(len(CELL_IDS), np.float64)
+    circ.set_state(replay=False)
+    for i, k in enumerate(PATTERN_ORDER):
+        circ.schedule_encoding(k, ENC_START_MS + i * ENC_STEP_MS)
+    enc = circ.run_block(ENC_START_MS + len(PATTERN_ORDER) * ENC_STEP_MS, Tt0, z0, P0, block=0)
+    circ.clear_schedules()
+    Tt, z = enc["Tt"], enc["z"]
+    masks = class_synapse_masks(circ)
+    print(f"seed {seed}  encoded tags: "
+          + "  ".join(f"{k} {float(enc['Tt'][m].mean()):.3f}" for k, m in masks.items() if m.any()), flush=True)
+
+    rng = np.random.default_rng((seed, 20261219))
+    circ.set_state(replay=True)
+    rows, block = [], 5000
+    for inh in SWEEP_INH:
+        for p1 in SWEEP_P1:
+            circ.set_inhibition_scale(inh)
+            circ.p.replay_p1_scale = p1
+            circ._apply_p1_weights()
+            for k in BASIC:
+                members = set(PATTERNS[k])
+                n_cue = cue_size(k, SWEEP_FRAC)
+                for arm in ARMS:
+                    for ev in range(n_events):
+                        pool = sorted(members) if arm == "pattern" else sorted(CELL_IDS)
+                        cued = set(rng.choice(pool, n_cue, replace=False).tolist())
+                        circ.schedule_cue(sorted(cued), SWR_AT_MS, w=CUE_W)
+                        r = circ.run_block(EVENT_MS, Tt, z, P0, block=block)
+                        circ.clear_schedules()
+                        block += 1
+                        fired = {c for c in CELL_IDS
+                                 if np.any((r["spikes"][("PYR", c)] > SWR_AT_MS - 5)
+                                           & (r["spikes"][("PYR", c)] < EVENT_MS - 10))}
+                        free = members - cued
+                        rows.append(dict(seed=seed, inh=inh, p1=p1, arm=arm, pattern=k, event=ev,
+                                         n_cue=n_cue, n_active=len(fired), runaway=len(fired) >= RUNAWAY,
+                                         recruited=len(fired - cued),
+                                         completion=len(fired & free) / len(free) if free else float("nan"),
+                                         cued_fired=len(fired & cued) / len(cued)))
+            sel = [r_ for r_ in rows if r_["inh"] == inh and r_["p1"] == p1]
+            print(f"seed {seed}  inh={inh:<4g} p1={p1:<5g}  recruited "
+                  f"{np.mean([r_['recruited'] for r_ in sel]):5.2f}  active "
+                  f"{np.mean([r_['n_active'] for r_ in sel]):5.2f}  runaway "
+                  f"{sum(r_['runaway'] for r_ in sel)}/{len(sel)}", flush=True)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--events", type=int, default=12, help="events per arm, circuit and pattern")
     ap.add_argument("--merge", action="store_true", help="join the per-seed JSON files, summarise, draw")
     ap.add_argument("--swt", action="store_true", help="the positive control: the pilot's own SWR trigger")
+    ap.add_argument("--sweep", action="store_true", help="sweep replay_inh_scale x replay_p1_scale")
+    ap.add_argument("--sweep-figure", action="store_true", help="draw the sweep from its saved JSON")
     ap.add_argument("--figure-only", action="store_true", help="redraw from the merged JSON")
     args = ap.parse_args()
 
@@ -353,6 +488,18 @@ def main():
         print(f"saved {OUT}  ({len(rows)} events, seeds {seeds})")
         figure(rows, summary)
         report(summary)
+        return
+
+    if args.sweep_figure:
+        sweep_figure()
+        return
+
+    if args.sweep:
+        rows = inhibition_sweep(args.seed, args.events)
+        out = RES / f"swr_inhibition_sweep_s{args.seed}.json"
+        out.write_text(json.dumps(dict(seed=args.seed, inh=list(SWEEP_INH), p1=list(SWEEP_P1),
+                                       frac=SWEEP_FRAC, events=rows), indent=1, ensure_ascii=False))
+        print(f"saved {out}  ({len(rows)} events)")
         return
 
     if args.swt:

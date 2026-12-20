@@ -1,4 +1,5 @@
-# SWR: random cue against pattern cue — the model amplifies, it does not complete (report of 2026-12-19)
+# SWR: random cue against pattern cue — the model amplifies, it does not complete (report of 2026-12-19,
+extended 2026-12-20 with the inhibition and gain sweep)
 
 In the pilot an SWR event is seeded by firing 4 of the 10 SWT trigger cells, which reach the pyramidal cells
 sparsely (`p8_prob = 0.3`). The event therefore starts from a handful of cells nobody chose, and whatever
@@ -23,6 +24,7 @@ complete.
 | So the learned weights do something? | Yes — gain. Mean active cells 10.32 encoded against 7.59 naive, and runaway events (≥23 cells) appear only on the encoded circuit, 7 against 0. |
 | Is the extra activity pattern-selective? | No. Replays observed / expected-by-chance are 1.21, 1.16, 0.60, 1.13 — chance, once you account for there being more active cells. |
 | What does "replay" mean in this model, then? | The trigger's random seed, amplified. Not pattern completion. |
+| Is completion just inhibited out of existence? | No. Swept over 12 settings of the two free replay constants, including no inhibition at all and 4× the recurrent gain: the network goes from silence straight to a whole-network burst, with no regime in between where the stored pattern is what spreads; §5. |
 
 ## 1. The test
 
@@ -162,19 +164,69 @@ trigger happened to light.
 Nothing here touches the encoding-side results: the tags, the PRP gate, volume transmission, the receptors
 and the drive sweeps are all measured at the end of encoding, before any SWR event.
 
-## 5. What would make the patterns attractors
+## 5. The inhibition and gain sweep: no attractor regime anywhere in the plane
+
+The obvious suspicion about §2.1 is that completion exists but is inhibited out of existence. Both constants
+of the replay block are marked free in `circuit.py`, so both were swept, and the cue question asked again at
+every point: `replay_inh_scale` ∈ {0, 0.5, 1, **2**}, `replay_p1_scale` ∈ {**2.5**, 5, 10}, bold being the
+calibrated values. Inhibition 0 is no basket-cell inhibition at all, the most permissive the circuit allows;
+gain 10 is four times calibrated. Half-pattern cues, 4 patterns, both arms, 4 events, 5 seeds — 1920 events.
+Encoding is done in the encoding state, which neither constant touches, so one encoding per seed serves the
+whole grid.
+
+![Figure S2: three panels against recurrent gain 2.5, 5, 10, one grey line per inhibition level. (a) active
+cells per event rises from about 3 at gain 2.5 to 22–25 at gain 10, against a dashed line at 25 marking the
+whole network. (b) the fraction of runaway events rises from 0 at gain 2.5 to 0.87–1.00 at gain 10. (c) the
+paired pattern-cue-minus-random-cue difference in recruited cells, which sits on zero at gain 2.5 and goes
+negative where it moves at all, reaching −0.61 at inhibition 0 and −0.33 at inhibition
+2.](../results/layout_B/fig_swr_inhibition_sweep.png)
+
+**There is no setting where a partial cue completes its pattern.** What the plane contains is two regimes and
+nothing between them:
+
+| gain | inhibition 0 | 0.5 | 1 | **2** |
+|---|---|---|---|---|
+| **2.5** | 7.1 cells, 20% runaway | 3.0, 0% | 2.8, 0% | **2.7, 0%** |
+| 5 | 22.3, 88% | 7.8, 23% | 6.4, 16% | 4.4, 6% |
+| 10 | 25.0, 100% | 25.0, 100% | 24.1, 96% | 22.2, 88% |
+
+At the calibrated gain nothing propagates: a cue of two or three cells lights two or three cells. Raise the
+gain and the network does not start completing patterns — it starts igniting *entirely*, 22 to 25 of the 25
+cells, in 88–100% of events. Lowering inhibition only moves the cliff to a lower gain; it does not open a
+window between the two.
+
+And where anything moves at all, it is not selective. The paired pattern-minus-random difference in recruited
+cells, within seed, non-runaway events only:
+
+| gain | inhibition 0 | 0.5 | 1 | **2** |
+|---|---|---|---|---|
+| **2.5** | +0.049 ± 0.077 (3/5) | +0.013 ± 0.023 (2/5) | +0.000 (0/5) | **+0.013 ± 0.013 (1/5)** |
+| 5 | **−0.611 ± 0.200 (3/3)** | −0.025 ± 0.078 (2/5) | +0.045 ± 0.111 (3/5) | −0.068 ± 0.117 (3/5) |
+| 10 | no non-runaway events | no non-runaway events | +0.000 (0/1) | −0.333 ± 0.192 (2/3) |
+
+Not one point has a positive difference that the seeds agree on. The only entry where every seed agrees is
+negative: at inhibition 0, gain 5, cueing the pattern recruits **less** than cueing the same number of random
+cells (−0.611, 3/3 seeds). That is what one would expect if spread depends on how widely the cue is scattered
+rather than on what was stored — a random cue touches several patterns and more of the network. Note it is
+also the most censored cell in the table, 88% of its events discarded as runaway.
+
+So the §2 result does not rest on the calibrated brain state. The recurrent collaterals in this model are a
+gain on input already present at every setting tested; raising that gain produces a seizure, not a memory.
+
+## 6. What would make the patterns attractors
 
 Not attempted here, in rough order of how much they change:
 
-1. **Lower the replay-state inhibition.** `replay_inh_scale = 2.0` is marked free in `circuit.py`. Completion
-   may simply be inhibited out of existence; this is the cheapest thing to test and the bench takes a flag.
-2. **More recurrent gain.** `replay_p1_scale = 2.5` is also free. The same test over a grid of both scales
-   would show whether completion exists anywhere in that plane, or nowhere.
-3. **Denser or stronger encoding.** 600 P1 synapses over 25 cells with W ≈ 1.6 inside a pattern may be below
-   what an attractor needs; the classical estimates would say so.
-4. **A cue that depolarizes broadly.** Deliver subthreshold input to all 25 cells and suprathreshold to the
+1. **A cue that depolarizes broadly.** Deliver subthreshold input to all 25 cells and suprathreshold to the
    cue, which is what the SWT trigger effectively does, and ask the random-against-pattern question again.
-   This is the fairest version of the test and the obvious next one.
+   The sweep makes this the most promising remaining variant: the trigger's regime is the one where the
+   weights demonstrably act (§2.2), and the focal cue never enters it.
+2. **Denser or stronger encoding.** 600 P1 synapses over 25 cells with W ≈ 1.6 inside a pattern may be below
+   what an attractor needs; the classical estimates would say so. 25 cells is small for an attractor network
+   under any analysis, and this may be the whole of it.
+3. **Inhibition that tracks activity.** The sweep varies a fixed scale, so inhibition cannot grow with the
+   burst and cannot hold a partial assembly at a stable size. Feedback inhibition is the standard way a
+   network gets a regime between silence and ignition, and this circuit has none.
 
 ## 6. Reproducing
 
@@ -190,4 +242,10 @@ for s in 1 2 3 4 5; do TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_r
 
 ```bash
 TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --merge --events 8
+```
+
+```bash
+# the inhibition x gain sweep of section 5, then its figure
+for s in 1 2 3 4 5; do TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --seed $s --events 4 --sweep; done
+TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --sweep-figure
 ```
