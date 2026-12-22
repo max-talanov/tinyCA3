@@ -8,7 +8,7 @@ This page lists the 23 plasticity processes of the [upscaling and downscaling mo
 8 upscaling (U1–U8) and 15 downscaling (D1–D14, with D4 split into a and b). It marks the ones that
 tinyCA3 (this repository) already implements. The numbering and timescales are those of
 the model document, which also has the mechanisms, equations and sources. The evidence for each process is in
-the [literature grades](plasticity_literature_grades_2026-12-07.md).
+the [literature grades](../reports/plasticity_literature_grades_2026-12-07.md).
 
 ## The processes overlap in time
 
@@ -17,7 +17,7 @@ in cold colours. A filled green circle and a bold label mark the ten processes t
 D4a and D8. An open circle marks D3, which is coded on a tinyCA3 bench. The upscaling chain U1–U7 is covered
 from milliseconds to a day; of the downscaling processes only depletion (D1), calcium-driven LTD (D4a) and tag
 decay (D8) run, and none of the slow processes that lower a stored weight over hours to months
-does.](figures/plasticity_timescales_tinyCA3.png)
+does.](figs/plasticity_timescales_tinyCA3.png)
 
 **Figure 1.** All upscaling and downscaling processes on one logarithmic time axis. This is Figure 1 of the
 model document, with the same spans, order and colours, plus a mark for each process in tinyCA3:
@@ -70,7 +70,7 @@ The last column gives this repository's status, for comparison.
 
 **Counts.** tinyCA3 runs **10 of the 23** processes (U1–U7, D1, D4a, D8) and has 1 more on a bench (D3). This
 repository runs 4 (U1, U2, D1, and D2 as a verified mechanism) and plans 9. These are the counts of the
-[model comparison](plasticity_model_comparison_2026-12-17.md).
+[model comparison](../reports/plasticity_model_comparison_2026-12-17.md).
 
 ## What the list shows
 
@@ -84,7 +84,7 @@ repository runs 4 (U1, U2, D1, and D2 as a verified mechanism) and plans 9. Thes
 ## Sources
 
 - **Processes, timescales and equations:** [plasticity_up_down_model_2026-11-06.md](https://github.com/max-talanov/tinyHippo-bio-plasticity/blob/main/docs/plasticity_up_down_model_2026-11-06.md).
-- **Process counts:** [plasticity_model_comparison_2026-12-17.md](plasticity_model_comparison_2026-12-17.md).
+- **Process counts:** [plasticity_model_comparison_2026-12-17.md](../reports/plasticity_model_comparison_2026-12-17.md).
 - **tinyCA3 status:** read from its code on 22 December 2026: [`neuron/TMExp2SynNMDA_STC.mod`](../neuron/TMExp2SynNMDA_STC.mod)
   (calcium, tag, capture), [`stc.py`](../stc.py) (PRP pool and neuromodulator gate) and
   [`downscale.py`](../downscale.py) (the D3 bench).
