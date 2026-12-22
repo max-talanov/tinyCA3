@@ -1,0 +1,92 @@
+# The plasticity processes: one list, and which run in tinyCA3
+
+Dec 22, 2026 · Max Talanov
+
+A copy of [docs/plasticity_processes_2026-12-22.md](https://github.com/max-talanov/tinyHippo-bio-plasticity/blob/main/docs/plasticity_processes_2026-12-22.md) in tinyHippo-bio-plasticity, kept in sync with it. "This repository" below means tinyHippo-bio-plasticity.
+
+This page lists the 23 plasticity processes of the [upscaling and downscaling model](https://github.com/max-talanov/tinyHippo-bio-plasticity/blob/main/docs/plasticity_up_down_model_2026-11-06.md):
+8 upscaling (U1–U8) and 15 downscaling (D1–D14, with D4 split into a and b). It marks the ones that
+tinyCA3 (this repository) already implements. The numbering and timescales are those of
+the model document, which also has the mechanisms, equations and sources. The evidence for each process is in
+the [literature grades](plasticity_literature_grades_2026-12-07.md).
+
+## The processes overlap in time
+
+![All 23 processes on one logarithmic time axis from 1 ms to 10 years, upscaling in hot colours and downscaling
+in cold colours. A filled green circle and a bold label mark the ten processes that run in tinyCA3: U1–U7, D1,
+D4a and D8. An open circle marks D3, which is coded on a tinyCA3 bench. The upscaling chain U1–U7 is covered
+from milliseconds to a day; of the downscaling processes only depletion (D1), calcium-driven LTD (D4a) and tag
+decay (D8) run, and none of the slow processes that lower a stored weight over hours to months
+does.](figures/plasticity_timescales_tinyCA3.png)
+
+**Figure 1.** All upscaling and downscaling processes on one logarithmic time axis. This is Figure 1 of the
+model document, with the same spans, order and colours, plus a mark for each process in tinyCA3:
+- a filled circle and a bold label: running in tinyCA3;
+- an open circle: coded on a tinyCA3 test bench, but off in the main runs.
+
+Dotted tails mark recurring or extended effects, and the dashed line is the 6 h behavioural window. The bars are
+order-of-magnitude summaries, not fitted values. The figure is drawn by [`make_fig_plasticity_overview.py`](https://github.com/max-talanov/tinyHippo-bio-plasticity/blob/main/make_fig_plasticity_overview.py) in tinyHippo-bio-plasticity.
+
+No process stands alone in time. From about 10 ms to months, something raises a synapse while something else
+lowers it. tinyCA3 covers the upscaling chain from release to replay (U1–U7), which runs from milliseconds to
+about a day. On the downscaling side it covers only the three fastest or most local processes. Nothing slower
+than tag decay lowers a stored weight in tinyCA3.
+
+## The list
+
+**Table 1.** The 23 processes, upscaling from fastest to slowest and downscaling by onset, as in Tables 1 and 2
+of the model document. The tinyCA3 column uses:
+- ✅ running in the main simulations;
+- 🔶 coded on a test bench, but off in the main runs;
+- — not in the model.
+
+The last column gives this repository's status, for comparison.
+
+| # | Process | Timescale | What it does | tinyCA3 | How tinyCA3 implements it | tinyHippo-bio-plasticity (CA1) |
+| --- | --- | --- | --- | :---: | --- | --- |
+| U1 | Neurotransmission | ms (AMPA) to 100s of ms (NMDA) | Receptor gating carries each synaptic event | ✅ | AMPA and NMDA on every synapse (P1 NMDA/AMPA 0.3) | Running: AMPA, GABA_A; NMDA planned |
+| U2 | Short-term facilitation | 10 ms–1 s | Each spike raises the release fraction u | ✅ | Tsodyks–Markram on every synapse | Running, verified (`TMSyn`) |
+| U3 | Ca²⁺ / kinase cascades | 1 s–5 min | Calcium decides whether a weight update happens | ✅ | Abstract calcium c, which jumps at pre- and postsynaptic spikes; potentiation above θ_p = 3. Not computed from the NMDA current | Planned, S4–S5 |
+| U4 | AMPAR trafficking, early LTP | 1–30 min; decays over 1–3 h | Receptors added without new protein, fading unless captured | ✅ | Early weight T̃ | Planned, S4 |
+| U5 | Synaptic tagging and capture | tag lasts under 3 h | A tag is captured if PRPs arrive before it decays | ✅ | Tag \|T̃\| > 0.2; one PRP pool per cell; DA and 5-HT open a synthesis window | Planned, S4 |
+| U6 | Transcription, late LTP | onset 30–60 min; stable by 4–8 h | The potentiated state stops decaying | ✅ | Captured weight z (τ_z = 60 min); weight W = 1 + T̃ + z | Planned, S4 |
+| U7 | SWR replay | ripple 40–100 ms; recurs for hours to days | Repeated reactivation drives capture | ✅ | SWR trigger cells start replay in the recurrent network | Planned, S4 (imposed input) |
+| U8 | System consolidation | days to years | Memory stops depending on the hippocampus | — | | None |
+| D1 | Vesicle-pool depletion | 10 ms–10 s | Each release uses up part of the pool | ✅ | Resources x in Tsodyks–Markram | Running, verified |
+| D3 | SWR-triggered NMDAR depression | ripple; effect lasts hours | Ripples depress inputs that are not replayed | 🔶 | `downscale.py`: after each event, scales down synapses whose presynaptic cell fired and postsynaptic cell did not | Candidate |
+| D2 | Presynaptic GPCR inhibition | 50 ms–min; tonic for hours | A1R, GABA_B, mGluR II/III lower release probability | — | (its 5-HT1A is Gi-coupled but postsynaptic, through GIRK) | A1R verified (`TMSynPI`), not in circuit |
+| D4a | NMDAR → calcineurin/PP1 LTD | induction s–min | Moderate calcium favours phosphatases: AMPARs removed | ✅ | Depression above θ_d = 1.2; a depressed tag can be captured (z → −0.5) | Candidate |
+| D4b | Endocannabinoid → CB1 t-LTD | induction s–min | Post-before-pre lowers release via retrograde CB1 | — | | Candidate (developmental) |
+| D5 | PP1 depotentiation | min–tens of min | LFS soon after induction resets the tag | — | | Candidate |
+| D6 | IP3R/calcineurin heterosynaptic depression | min–hours | Potentiation shrinks inactive neighbours | — | (calcium is per synapse and does not spread) | Candidate |
+| D7 | mGluR5 → local-translation LTD | min–1 day | Local Arc translation raises AMPAR endocytosis | — | | Deferred |
+| D9 | PRP competition | 30 min–8 h | Tagged inputs compete for a finite PRP pool | — | (one pool per cell, but capture does not consume it) | Not in the equations yet |
+| D10 | GluN2A/2B threshold shift | 30 min–days | Recent activity moves the LTD/LTP crossover | — | (θ_p and θ_d are fixed) | Candidate |
+| D11 | Homer1a–mGluR5 sleep scaling | hours, each sleep cycle | Sleep removes AMPARs, sparing large synapses | — | | Deferred |
+| D8 | Constitutive GluA2 endocytosis | under 3 h; weeks for old memory | Without capture, added AMPARs are removed | ✅ | Tag relaxation at rate k_rel | Planned, S4 |
+| D14 | Proteasome degradation and turnover | hours to weeks | Proteins holding a weight are replaced or degraded | — | (z never decays) | Candidate |
+| D12 | CaMKIV/TNFα synaptic scaling | hours to days | Firing-rate homeostasis scales all weights | — | | Candidate |
+| D13 | Complement pruning, Rac1/cofilin | days to months | Weak synapses are removed | — | | Deferred |
+
+**Counts.** tinyCA3 runs **10 of the 23** processes (U1–U7, D1, D4a, D8) and has 1 more on a bench (D3). This
+repository runs 4 (U1, U2, D1, and D2 as a verified mechanism) and plans 9. These are the counts of the
+[model comparison](plasticity_model_comparison_2026-12-17.md).
+
+## What the list shows
+
+- **tinyCA3 covers the upscaling chain, not the slow downscaling.** It runs 7 of 8 upscaling processes but 3 of
+  15 downscaling ones, and those three act within hours (D1, D4a, D8).
+- **Nothing bounds or erodes a captured weight.** In tinyCA3, z saturates at +1 through its capture equation,
+  but it never decays (D14), never competes for PRPs (D9) and is never scaled (D11, D12).
+- **The next downscaling process for tinyCA3** is D3, which is already on its bench, or D6, the heterosynaptic
+  change that the comparison report names as the one Li 2016 has and tinyCA3 lacks.
+
+## Sources
+
+- **Processes, timescales and equations:** [plasticity_up_down_model_2026-11-06.md](https://github.com/max-talanov/tinyHippo-bio-plasticity/blob/main/docs/plasticity_up_down_model_2026-11-06.md).
+- **Process counts:** [plasticity_model_comparison_2026-12-17.md](plasticity_model_comparison_2026-12-17.md).
+- **tinyCA3 status:** read from its code on 22 December 2026: [`neuron/TMExp2SynNMDA_STC.mod`](../neuron/TMExp2SynNMDA_STC.mod)
+  (calcium, tag, capture), [`stc.py`](../stc.py) (PRP pool and neuromodulator gate) and
+  [`downscale.py`](../downscale.py) (the D3 bench).
+- **The marked sets** are `TINYCA3_RUNNING` and `TINYCA3_BENCH` in `make_fig_plasticity_overview.py` of
+  tinyHippo-bio-plasticity.

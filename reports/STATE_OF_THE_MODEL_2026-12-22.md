@@ -7,6 +7,10 @@ latest figure for each.
 Colour code (`palette.py`): orange-red DA, blue 5-HT (dark 5-HT1A, light 5-HT7), lilac a combination of the
 two, grey the control, green STP only (no STC), dashed or hatched the PRP block.
 
+Which of the 23 plasticity processes tinyCA3 implements, and how they overlap in time, is in
+[plasticity_processes_2026-12-22.md](plasticity_processes_2026-12-22.md): 10 run (U1–U7, D1, D4a, D8) and 1 is on
+a bench (D3).
+
 ## Summary
 
 | Question | Answer | Section |
