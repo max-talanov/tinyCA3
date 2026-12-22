@@ -82,6 +82,14 @@ SWEEP_FRAC = 0.5                  # one cue size for the sweep: half the pattern
 # block and no-STC end with W = 1 everywhere. Asks whether capture changes which cells a replay lights.
 W8H_CONDS = (("STC", "_mod10_gate30"), ("PRP block", "_mod10_gate30_prpblock"),
              ("no STC", "_mod10_gate30_nostc"))
+# --broad: the focal cue of the arms above, plus one subthreshold input to every cell, which is the regime the
+# SWT trigger works in (one P8 input is subthreshold and cells fire where inputs coincide). Calibrated on the
+# 8 h weights, seeds 1 and 2, six events a level, one input to every cell and no cue: cells lit of 25 were
+# 0.1 at 0.007, 0.8 at 0.008, about 2 at 0.009, 2.5 at 0.010, 6-11 at 0.011 (often runaway), and nearly all
+# at 0.012, the same on the STC and the no-STC weights to within a cell. The three levels below run from
+# barely primed to just under that cliff, so the cue lands on a network near threshold but not igniting.
+BROAD_W = (0.008, 0.009, 0.010)
+BROAD_CONDS = ("STC", "no STC")
 ARMS = ("pattern", "random")
 CIRCUITS = ("encoded", "naive")
 
@@ -476,6 +484,117 @@ def w8h_figure(res):
     print(f"saved {RES / 'fig_swr_w8h.png'}")
 
 
+def broad_analyse():
+    """Per-seed means over the non-runaway events of the --broad runs, and the paired contrasts."""
+    rows = []
+    for f in sorted(glob.glob(str(RES / "swr_broad_s*.json"))):
+        rows += json.loads(pathlib.Path(f).read_text())["events"]
+    seeds = sorted({r["seed"] for r in rows})
+    levels = sorted({r["broad"] for r in rows})
+
+    def ps(cond, w, arm, k=None, key="completion"):
+        out = []
+        for sd in seeds:
+            sel = [r[key] for r in rows if r["cond"] == cond and r["broad"] == w and r["seed"] == sd
+                   and r["arm"] == arm and (k is None or r["pattern"] == k) and not r["runaway"]]
+            out.append(float(np.mean(sel)) if sel else float("nan"))
+        return out
+
+    res = {"seeds": seeds, "levels": levels, "n_events": len(rows), "completion": {}, "runaway": {},
+           "capture_effect": {}, "captured_minus_uncaptured": {}}
+    for c in BROAD_CONDS:
+        for arm in ARMS:
+            for w in levels:
+                res["completion"][f"{c}|{arm}|{w}"] = ps(c, w, arm)
+                sel = [r for r in rows if r["cond"] == c and r["broad"] == w and r["arm"] == arm]
+                res["runaway"][f"{c}|{arm}|{w}"] = float(np.mean([r["runaway"] for r in sel]))
+    for arm in ARMS:
+        for w in levels:
+            for k in BASIC:
+                d = np.array(ps("STC", w, arm, k)) - np.array(ps("no STC", w, arm, k))
+                res["capture_effect"][f"{arm}|{w}|{k}"] = d.tolist()
+    for w in levels:
+        cap = np.nanmean([res["capture_effect"][f"pattern|{w}|{k}"] for k in ("X", "+")], axis=0)
+        unc = np.nanmean([res["capture_effect"][f"pattern|{w}|{k}"] for k in ("=", "‖")], axis=0)
+        res["captured_minus_uncaptured"][str(w)] = (cap - unc).tolist()
+    (RES / "swr_broad.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    return res
+
+
+def broad_figure(res):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from palette import C1, C2, COLD, DA, HT
+
+    PCOL = {"X": DA, "+": HT, "=": C1, "‖": C2}
+    levels = res["levels"]
+    x = np.array(levels)
+    sem = lambda v: np.nanstd(v, ddof=1) / math.sqrt(np.sum(~np.isnan(v)))
+    fig, (ax, ax2, ax3, ax4) = plt.subplots(1, 4, figsize=(16.4, 3.9),
+                                            gridspec_kw=dict(width_ratios=(1.1, 1.4, 1.1, 0.8)))
+    plt.rcParams.update({"font.size": 8})
+
+    # (a) completion, pooled over patterns. STC dark, no STC green (STP only); pattern cue solid, random dashed.
+    for c, col in (("STC", "0.15"), ("no STC", COLD)):
+        for arm, ls in (("pattern", "-"), ("random", (0, (4, 2)))):
+            v = [res["completion"][f"{c}|{arm}|{w}"] for w in levels]
+            ax.errorbar(x, [np.nanmean(a) for a in v], yerr=[sem(np.array(a)) for a in v], fmt="o", ls=ls,
+                        ms=4.5, lw=1.8, capsize=2.5, color=col, label=f"{c}, {arm} cue")
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("completion of the cued pattern")
+    ax.set_title("(a) Completion once the network is primed", fontsize=9, loc="left")
+    ax.legend(fontsize=6.5, frameon=False, loc="upper left")
+
+    # (b) the capture effect per pattern: STC - no STC on the pattern cue's own completion, paired by seed
+    xs = np.arange(len(levels))
+    bw = 0.2
+    for i, k in enumerate(BASIC):
+        for j, w in enumerate(levels):
+            d = np.array(res["capture_effect"][f"pattern|{w}|{k}"])
+            m_, e_ = np.nanmean(d), sem(d)
+            xx = xs[j] + (i - 1.5) * bw
+            ax2.bar(xx, m_, bw, yerr=e_, capsize=2, color=PCOL[k], edgecolor="k", linewidth=0.4,
+                    label=k if j == 0 else None)
+            n_same = int(np.sum(np.sign(d) == np.sign(m_)) if m_ != 0 else 0)
+            ax2.annotate(f"{n_same}/{len(d)}", (xx, m_ + (e_ + 0.012) * (1 if m_ >= 0 else -1)),
+                         ha="center", va="bottom" if m_ >= 0 else "top", fontsize=5.5)
+    ax2.axhline(0, color="k", lw=0.9)
+    ax2.set_xticks(xs, [f"{w:.3f}" for w in levels])
+    ax2.set_ylabel("completion, STC − no STC (pattern cue, paired)")
+    ax2.set_title("(b) What capture changes, per pattern", fontsize=9, loc="left")
+    ax2.legend(fontsize=7, frameon=False, ncol=4, loc="upper left",
+               title="X DA, + 5-HT captured; = ‖ controls", title_fontsize=6.5)
+
+    # (c) is it the cue? the capture effect on X and + with the pattern's own cells cued, against random cells
+    for arm, ls in (("pattern", "-"), ("random", (0, (4, 2)))):
+        for k in ("X", "+"):
+            v = [np.array(res["capture_effect"][f"{arm}|{w}|{k}"]) for w in levels]
+            ax3.errorbar(x, [np.nanmean(a) for a in v], yerr=[sem(a) for a in v], fmt="o", ls=ls, ms=4.5,
+                         lw=1.8, capsize=2.5, color=PCOL[k], label=f"{k}, {arm} cue")
+    ax3.axhline(0, color="k", lw=0.9)
+    ax3.set_ylabel("completion of X / +, STC − no STC")
+    ax3.set_title("(c) Pattern cue against random cue", fontsize=9, loc="left")
+    ax3.legend(fontsize=6.5, frameon=False, loc="upper left")
+
+    # (d) runaway, which the completion means leave out
+    for c, col in (("STC", "0.15"), ("no STC", COLD)):
+        for arm, ls in (("pattern", "-"), ("random", (0, (4, 2)))):
+            ax4.plot(x, [res["runaway"][f"{c}|{arm}|{w}"] for w in levels], "o", ls=ls, ms=4.5, lw=1.6, color=col)
+    ax4.set_ylim(0, 1)
+    ax4.set_ylabel("fraction of events that run away")
+    ax4.set_title("(d) Runaway (excluded)", fontsize=9, loc="left")
+
+    for a in (ax, ax3, ax4):
+        a.set_xticks(x, [f"{w:.3f}" for w in levels])
+    for a in (ax, ax2, ax3, ax4):
+        a.set_xlabel("broad input to every cell (weight)")
+        a.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(RES / "fig_swr_broad.png", dpi=170)
+    print(f"saved {RES / 'fig_swr_broad.png'}")
+
+
 def report(summary):
     for which in CIRCUITS:
         for f in FRACS:
@@ -630,6 +749,60 @@ def w8h_replay(seed, n_events):
     return rows
 
 
+def broad_cue(seed, n_events):
+    """Focal cue plus a subthreshold input to all 25 cells, on the STC and the no-STC 8 h weights.
+
+    Every draw that defines an event -- which cells are cued, the jitter of every input, the background
+    noise stream -- is fixed by (seed, broad level, pattern, arm, event) and not by the weights, so the STC
+    and no-STC runs of one event are the same event on different weights. NEURON's NetStims take their
+    jitter from circ.rng, so circ.rng is reseeded per event for the same reason.
+    """
+    from circuit import Circuit, CircuitParams
+    circ = Circuit(CircuitParams(seed=seed))
+    pre, post = np.asarray(circ.p1_pre), np.asarray(circ.p1_post)
+    P0 = np.zeros(len(CELL_IDS), np.float64)
+    circ.set_state(replay=True)
+    rows = []
+    for cond in BROAD_CONDS:
+        Tt, z, ppre, ppost, fname = load_w8h(seed, dict(W8H_CONDS)[cond])
+        if not (np.array_equal(np.asarray(ppre), pre) and np.array_equal(np.asarray(ppost), post)):
+            raise RuntimeError(f"{fname}: synapse order differs from Circuit(seed={seed})")
+        Tt, z = np.asarray(Tt, float), np.asarray(z, float)
+        for li, wb in enumerate(BROAD_W):
+            for ki, k in enumerate(BASIC):
+                members = set(PATTERNS[k])
+                n_cue = cue_size(k, SWEEP_FRAC)
+                for ai, arm in enumerate(ARMS):
+                    for ev in range(n_events):
+                        key = (seed, li, ki, ai, ev)
+                        rng = np.random.default_rng(key)
+                        pool = sorted(members) if arm == "pattern" else sorted(CELL_IDS)
+                        cued = set(rng.choice(pool, n_cue, replace=False).tolist())
+                        circ.rng = np.random.default_rng((*key, 1))
+                        circ.schedule_cue(CELL_IDS, SWR_AT_MS, w=wb)        # the broad, subthreshold input
+                        circ.schedule_cue(sorted(cued), SWR_AT_MS, w=CUE_W)  # the focal cue on top
+                        block = 9000 + (((li * 4 + ki) * 2 + ai) * 1000 + ev)
+                        r = circ.run_block(EVENT_MS, Tt, z, P0, block=block)
+                        circ.clear_schedules()
+                        fired = {c for c in CELL_IDS
+                                 if np.any((r["spikes"][("PYR", c)] > SWR_AT_MS - 5)
+                                           & (r["spikes"][("PYR", c)] < EVENT_MS - 10))}
+                        free = members - cued
+                        out = [c for c in CELL_IDS if c not in members and c not in cued]
+                        rows.append(dict(seed=seed, cond=cond, broad=wb, arm=arm, pattern=k, event=ev,
+                                         n_cue=n_cue, n_active=len(fired), runaway=len(fired) >= RUNAWAY,
+                                         recruited=len(fired - cued),
+                                         completion=len(fired & free) / len(free) if free else float("nan"),
+                                         intrusion=len(fired & set(out)) / len(out) if out else float("nan"),
+                                         cued_fired=len(fired & cued) / len(cued)))
+                sel = [r_ for r_ in rows if r_["cond"] == cond and r_["broad"] == wb and r_["pattern"] == k]
+                print(f"seed {seed}  {cond:7s} broad {wb:.4f}  {k}: completion pattern "
+                      f"{np.mean([r_['completion'] for r_ in sel if r_['arm'] == 'pattern']):.3f}  random "
+                      f"{np.mean([r_['completion'] for r_ in sel if r_['arm'] == 'random']):.3f}  active "
+                      f"{np.mean([r_['n_active'] for r_ in sel]):.1f}", flush=True)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=1)
@@ -640,6 +813,8 @@ def main():
     ap.add_argument("--sweep-figure", action="store_true", help="draw the sweep from its saved JSON")
     ap.add_argument("--w8h", action="store_true", help="the trigger on each condition's 8 h weights")
     ap.add_argument("--w8h-figure", action="store_true", help="analyse and draw the --w8h runs")
+    ap.add_argument("--broad", action="store_true", help="focal cue plus subthreshold input to every cell")
+    ap.add_argument("--broad-figure", action="store_true", help="analyse and draw the --broad runs")
     ap.add_argument("--figure-only", action="store_true", help="redraw from the merged JSON")
     args = ap.parse_args()
 
@@ -662,6 +837,18 @@ def main():
         print(f"saved {OUT}  ({len(rows)} events, seeds {seeds})")
         figure(rows, summary)
         report(summary)
+        return
+
+    if args.broad_figure:
+        broad_figure(broad_analyse())
+        return
+
+    if args.broad:
+        rows = broad_cue(args.seed, args.events)
+        out = RES / f"swr_broad_s{args.seed}.json"
+        out.write_text(json.dumps(dict(seed=args.seed, broad_w=list(BROAD_W), cue_w=CUE_W, frac=SWEEP_FRAC,
+                                       conds=list(BROAD_CONDS), events=rows), indent=1, ensure_ascii=False))
+        print(f"saved {out}  ({len(rows)} events)")
         return
 
     if args.w8h_figure:

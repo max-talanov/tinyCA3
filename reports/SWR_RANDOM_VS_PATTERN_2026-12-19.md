@@ -1,5 +1,6 @@
-# SWR: random cue against pattern cue — the model does not complete patterns, but capture does steer replay
-(report of 2026-12-19, extended 2026-12-20 with the inhibition and gain sweep and the 8 h weights)
+# SWR: random cue against pattern cue — captured patterns complete from a fragment, but only in a primed network
+(report of 2026-12-19, extended 2026-12-20 with the inhibition sweep and the 8 h weights, and 2026-12-22 with
+the broad cue)
 
 In the pilot an SWR event is seeded by firing 4 of the 10 SWT trigger cells, which reach the pyramidal cells
 sparsely (`p8_prob = 0.3`). The event therefore starts from a handful of cells nobody chose, and whatever
@@ -9,17 +10,24 @@ that readout against a hypergeometric null. What has never been asked is the que
 > Is the pattern in the output because the recurrent weights completed it, or because the random seed landed
 > on it?
 
-This report answers that. The short version comes in two parts.
+This report answers that. The short version comes in three parts.
 
-**The stored patterns are not attractors.** Cueing a pattern's own cells recruits nothing at all, at the
-calibrated brain state or at any of twelve settings of inhibition and recurrent gain. A partial cue cannot
-pull the rest of a pattern in.
+**A focal cue completes nothing.** Driving half a pattern's cells, with every other cell at rest, recruits
+nothing at all, at the calibrated brain state or at any of twelve settings of inhibition and recurrent gain
+(§2, §5).
 
 **But capture does steer replay.** With the weights each condition ends its 8 h with, the pilot's broad
 trigger replays the captured patterns X and + about **2.2 times as often as chance**, and the uncaptured = and
 ‖ at about **0.25**. Against the same trigger on weights with no capture, capture raises the participation of
-X and + and lowers that of = and ‖ **in every one of five seeds**. The weights do not complete a pattern from a
-fragment. They bias the competition over which cells a broadly seeded event lights (§6).
+X and + and lowers that of = and ‖ **in every one of five seeds**. The weights bias the competition over which
+cells a broadly seeded event lights (§6).
+
+**And in a primed network, the captured patterns do complete from a fragment.** Give every cell a
+subthreshold input, as the SWR trigger effectively does, and put the same half-pattern cue on top: the cue now
+pulls in the rest of its pattern, and capture makes that selective. On the 8 h weights the captured patterns'
+completion rises over the uncaptured ones' by +0.06, +0.14 and +0.31 as the priming rises, in all five seeds
+at every level, and cueing the pattern's own cells beats cueing random ones (§7). The focal-cue null was a
+statement about the network's state, not about its weights.
 
 ## Summary
 
@@ -34,6 +42,9 @@ fragment. They bias the competition over which cells a broadly seeded event ligh
 | Does capture change which cells a replay lights? | Yes. On the 8 h weights, STC against no STC: participation of X +0.024 and + +0.021, of = −0.011 and ‖ −0.015, each 5/5 seeds; §6. |
 | How does that look in the pilot's own readout? | X and + replayed 2.24× and 2.26× chance with STC, about 1.45× without it; = and ‖ at 0.28× and 0.23×. |
 | Do DA and 5-HT differ here? | No. +0.024 against +0.021, as everywhere else in the model. |
+| Can a cue complete a pattern if the network is primed? | Yes. With a subthreshold input to every cell, completion of the cued pattern rises to 0.39 on the STC weights at the strongest priming that does not ignite the network. |
+| Does capture make that completion pattern-specific? | Yes. STC − no STC on the cue's own pattern: X +0.23, + +0.28, = −0.06, ‖ −0.05 at that priming; captured minus uncaptured +0.06, +0.14, +0.31 across the three levels, 5/5 seeds each; §7. |
+| Does it matter that the cue is the pattern's own cells? | Yes, once the pattern is captured. The capture effect on X and + is about twice as large with the pattern's own cells cued (+0.23, +0.28) as with random cells (+0.13, +0.13). |
 | Is completion just inhibited out of existence? | No. Swept over 12 settings of the two free replay constants, including no inhibition at all and 4× the recurrent gain: the network goes from silence straight to a whole-network burst, with no regime in between where the stored pattern is what spreads; §5. |
 
 ## 1. The test
@@ -186,7 +197,7 @@ completion. They should be described that way.
 Nothing here touches the encoding-side results: the tags, the PRP gate, volume transmission, the receptors
 and the drive sweeps are all measured at the end of encoding, before any SWR event.
 
-## 5. The inhibition and gain sweep: no attractor regime anywhere in the plane
+## 5. The inhibition and gain sweep: no attractor regime for a focal cue anywhere in the plane
 
 The obvious suspicion about §2.1 is that completion exists but is inhibited out of existence. Both constants
 of the replay block are marked free in `circuit.py`, so both were swept, and the cue question asked again at
@@ -309,14 +320,104 @@ match the pilot's own pooled ratios in §2.3 (1.99 and 2.12) closely.
   shows up only when the event is seeded broadly and the weights choose among the cells already near
   threshold.
 
-## 7. What would make the patterns attractors
+## 7. The broad cue: in a primed network, captured patterns complete
+
+§3 argued that a focal cue fails because it leaves twenty cells at rest, with nothing for the weights to tip
+over threshold, while the SWR trigger works because it depolarizes many cells a little. This section tests
+that directly. Every cell gets one subthreshold input and the half-pattern cue goes on top, so the cue lands
+on a network near threshold.
+
+### 7.1 Calibration
+
+One input to every cell and no cue, on the 8 h weights, seeds 1 and 2, six events per level:
+
+| broad weight | 0.007 | 0.008 | 0.009 | 0.010 | 0.011 | 0.012 |
+|---|---|---|---|---|---|---|
+| cells lit of 25 | 0.1 | 0.8 | ~2 | 2.5 | 6–11, often runaway | nearly all |
+
+The response is a cliff between 0.010 and 0.011. The three levels used are **0.008, 0.009 and 0.010**, from
+barely primed to just below the cliff. The broad input alone lit the same number of cells on the STC and the
+no-STC weights to within a cell, so the input does not depend on capture; only what it combines with does.
+
+### 7.2 Design
+
+On each condition's own 8 h weights (STC, no STC): 3 priming levels × 4 patterns × 2 arms (the pattern's own
+cells, or the same number of random ones) × 10 events × 5 seeds, giving 2400 events. Everything that defines
+an event (the cued cells, the jitter of every input, the background-noise stream) is fixed by its indices and
+not by the weights, so the STC and no-STC runs of an event are the same event on different weights. Runaway
+events are left out of the completion means and reported separately.
+
+`schedule_cue` was changed for this run to reuse one input slot per cell. It had created new synapses on every
+call, and with 25 broad inputs per event, thousands of silenced synapses would have piled up, each integrated
+by NEURON at every step. The earlier cue runs are unaffected in substance: same weights, same synapse type,
+same random draws.
+
+### 7.3 Result
+
+![Figure S4: four panels against the broad input weight 0.008, 0.009, 0.010. (a) completion of the cued
+pattern, pooled over patterns, rising with priming in every condition; the STC pattern cue rises fastest, to
+about 0.39, against about 0.27 for the no-STC pattern cue and 0.22–0.28 for the random cues. (b) the capture
+effect per pattern, STC minus no STC on the pattern cue's own completion: orange-red X and blue + bars are
+positive at every level, reaching about +0.23 and +0.28 at 0.010, while the grey = and ‖ bars are near zero
+and turn slightly negative at 0.010. (c) the capture effect on X and + with the pattern's own cells cued
+(solid) against random cells (dashed): the solid lines lie above the dashed ones, about +0.23 and +0.28
+against +0.13 at 0.010. (d) the runaway fraction, near zero at 0.008 and 0.009 and 0.07–0.15 at
+0.010.](../results/layout_B/fig_swr_broad.png)
+
+**Priming makes cues work.** Pooled over patterns, completion of the cued pattern rises with the broad input
+in every condition (panel a). Where the focal cue gave 0.000, the STC pattern cue reaches 0.08, 0.23 and 0.39.
+
+**Capture makes that completion specific to the captured patterns.** STC − no STC on the pattern cue's own
+completion, paired by seed:
+
+| broad | X (DA) | + (5-HT) | = (control) | ‖ (control) |
+|---|---|---|---|---|
+| 0.008 | **+0.110 ± 0.040 (5/5)** | +0.020 ± 0.008 (3/5) | +0.004 | +0.000 |
+| 0.009 | +0.080 ± 0.030 (4/5) | **+0.207 ± 0.034 (5/5)** | +0.009 | +0.007 |
+| 0.010 | **+0.232 ± 0.045 (5/5)** | +0.276 ± 0.090 (4/5) | −0.061 ± 0.052 | −0.046 ± 0.019 |
+
+Averaged into captured (X, +) minus uncaptured (=, ‖), the contrast is **+0.063 ± 0.024, +0.135 ± 0.014 and
++0.308 ± 0.039** across the three levels, positive in **all five seeds at every level**. It grows with
+priming. At the strongest priming the uncaptured patterns lose outright, which is the competition of §6.1
+again: captured cells take the places in the event.
+
+**Cueing the pattern itself matters, once it is captured** (panel c). The same capture effect measured with a
+random cue of the same size, which can only reach the captured pattern by chance:
+
+| broad | X, pattern cue | X, random cue | +, pattern cue | +, random cue |
+|---|---|---|---|---|
+| 0.009 | +0.080 | +0.040 | +0.207 | +0.074 |
+| 0.010 | +0.232 | +0.132 | +0.276 | +0.134 |
+
+The random cue still benefits from capture, because captured cells are easier to bring over threshold in
+any event (the bias of §6). But the pattern's own cells roughly double the effect. That difference is what
+completion means: the cue reaches the rest of its own pattern through the strengthened synapses inside it.
+Without capture the pattern cue has little advantage over a random one (pattern − random +0.007 at 0.009,
++0.043 at 0.010, 4/5 seeds).
+
+### 7.4 Caveats
+
+- **Censoring.** At 0.010, 15% of STC pattern-cue events run away against 10% without STC, and these are left
+  out. If anything this removes the events where the cue spread most, so it biases the STC completion down,
+  not up. But the strongest level is the one nearest the cliff, and its means are the least robust.
+- **The priming is given by hand.** It is a single synchronous subthreshold input, not a sharp wave the
+  circuit makes itself. The result says what the weights can do once something depolarizes the network. It
+  does not say that the model's own replay state provides that depolarization; §6 suggests the SWT trigger
+  provides part of it.
+- **Narrow window.** Priming between about 0.009 and 0.010 is where the effect is large. Below that cues barely
+  recruit, and above it the network ignites. A model whose completion lives in a 10% band of one input
+  parameter has a regime for completion, but not a robust one. Feedback inhibition (§8) is still the obvious
+  thing to widen it.
+- **DA and 5-HT** again do not differ in any consistent way. X leads at one level and + at another, and both
+  are inside each other's error bars.
+
+## 8. What would make the patterns attractors
 
 Not attempted here, in rough order of how much they change:
 
-1. **A cue that depolarizes broadly.** Deliver subthreshold input to all 25 cells and suprathreshold to the
-   cue, which is what the SWT trigger effectively does, and ask the random-against-pattern question again.
-   The sweep makes this the most promising remaining variant: the trigger's regime is the one where the
-   weights demonstrably act (§2.2), and the focal cue never enters it.
+1. **A cue that depolarizes broadly — done, §7.** In that regime the captured patterns do complete. What is
+   left is to make the priming come from the circuit rather than from an input given by hand (a
+   sharp-wave-like depolarization from CA3's own drive, or from the SWT population at a higher rate).
 2. **Denser or stronger encoding.** 600 P1 synapses over 25 cells with W ≈ 1.6 inside a pattern may be below
    what an attractor needs; the classical estimates would say so. 25 cells is small for an attractor network
    under any analysis, and this may be the whole of it.
@@ -324,7 +425,7 @@ Not attempted here, in rough order of how much they change:
    burst and cannot hold a partial assembly at a stable size. Feedback inhibition is the standard way a
    network gets a regime between silence and ignition, and this circuit has none.
 
-## 8. Reproducing
+## 9. Reproducing
 
 ```bash
 # the cue arms: one process per seed, then merge and draw
@@ -350,4 +451,10 @@ TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --s
 # the 8 h weights of section 6: the pilot's trigger on each condition's saved weights, then the analysis
 for s in 1 2 3 4 5; do TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --seed $s --events 80 --w8h; done
 TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --w8h-figure
+```
+
+```bash
+# the broad cue of section 7 (BROAD_W in the script holds the calibrated levels), then the analysis
+for s in 1 2 3 4 5; do TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --seed $s --events 10 --broad; done
+TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python swr_random_vs_pattern.py --broad-figure
 ```
