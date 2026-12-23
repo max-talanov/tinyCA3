@@ -30,9 +30,32 @@ Target was untagged ≈ −20%, captured < −5%. W_max 1.5 sits just under the 
 
 Each process is compared with the same seeds without it. D5 is compared with the LFS protocol alone, so the stimulation itself is not counted as D5.
 
+### When each process acts
+
+The run is: encoding (0–14 s), then 30 min of no activity, then four replay epochs at 0.5, 1.5, 3 and 6 h, each with
+20 events 90 s apart (30 min), then slow decay to 8 h. The time axis of Figure 1 starts 1 min into the run.
+
+| Process | When it acts | Mark in Figure 1 |
+|---|---|---|
+| D2 | Always: release is lower throughout, encoding and replay included | purple bar over the whole run |
+| D3 | After each of the 80 replay events | teal strips over the four epochs |
+| D5 | Once, at the LFS block, 5.2–5.7 min (30 pulses onto the X cells) | red square and dotted line |
+| D6 | At each pattern presentation during encoding (before the axis starts), and after each replay event (and the LFS block when it is on) | brown strips over the four epochs |
+
+Figure 1 has one row per process (a–b D3, c–d D2, e–f D5, g–h D6, i–j all four). The left column shows the STC
+synapses, X (DA) and + (5-HT), and the right column the control synapses, =, ‖ and none.
+
 ![weight dynamics](../results/layout_B/fig_depression_compare.png)
 
+**Figure 1.** Mean W of each synapse class with the process (solid, band = min–max over 5 seeds) and without it
+(dashed). The coloured strips along the top show when the process acts. In e–f the dashed run also gets the LFS
+block; only the tag reset (D5) differs. D6's effect at encoding is already there at the first point of g–h:
+the solid curves start lower.
+
 ![change at 8 h](../results/layout_B/fig_depression_summary.png)
+
+**Figure 2.** W at 8 h with the process relative to without it, per class. Each group is a row of Figure 1 (its
+panels are named under it); small numbers count the seeds (of 5) where W ended lower.
 
 W at 8 h (mean of 5 seeds; in brackets, seeds lower with the process):
 
@@ -47,11 +70,11 @@ W at 8 h (mean of 5 seeds; in brackets, seeds lower with the process):
 
 ## What each one does
 
-- **D3 (selective) does what uniform D3 could not.** Control synapses lose 16–18% by 8 h, in steps at each replay epoch. The STC synapses are untouched; they even end ~1% higher. The captured − uncaptured gap grows from 0.53 to 0.71 (5/5 seeds). Replay is weaker in general: X + + single-pattern events, all seeds, go 92 → 64, and = + ‖ go 20 → 11.
-- **D2 is almost invisible.** A 15% cut of release lowers the potentiation at encoding a little (the dashed and solid control curves part by ~0.03 at the start), but everything decays to 1 by 8 h and the STC synapses end ~1% lower. With this calcium rule, U×0.85 is too weak to matter.
-- **D5 erases what it is aimed at.** The X synapses (and X→+, which share the X pre cells) fall from 1.6 to 1.0 at 5 min and never recover: the tag is gone before the PRP arrives, so nothing is captured. The + memory loses 2.5% (it shares post cells with X). "none" drops too: those are X cells' synapses onto cells outside both patterns, tagged at encoding. Control classes are otherwise untouched. This is the expected behaviour of depotentiation: a specific, input-tied erasure of a fresh tag.
-- **D6 trims the STC synapses most.** At encoding, cells that are potentiated in one pattern depress their inputs from the silent cells, which often are the cross-pattern inputs (X→+, +→X lose 11–13%), and X and + themselves lose 5–7% through overlapping episodes. Control classes are hardly lower at 8 h because their early tags decay anyway; the visible effect there is in the first hours (the twin patterns start at 1.25 instead of 1.42).
-- **All four together**: X is erased by D5 and then, being no longer spared (W < 1.5), downscaled by D3 to 0.80, below the untagged level. + survives at 1.43. Controls end at 0.82–0.84. The capture contrast falls to 0.24, almost all of it from D5 erasing X.
+- **D3 (selective) does what uniform D3 could not** (Fig. 1a, b). Control synapses lose 16–18% by 8 h, in steps at each replay epoch. The STC synapses are untouched; they even end ~1% higher. The captured − uncaptured gap grows from 0.53 to 0.71 (5/5 seeds). Replay is weaker in general: X + + single-pattern events, all seeds, go 92 → 64, and = + ‖ go 20 → 11.
+- **D2 is almost invisible** (Fig. 1c, d). A 15% cut of release lowers the potentiation at encoding a little (the dashed and solid control curves part by ~0.03 at the start), but everything decays to 1 by 8 h and the STC synapses end ~1% lower. With this calcium rule, U×0.85 is too weak to matter.
+- **D5 erases what it is aimed at** (Fig. 1e, f). The X synapses (and X→+, which share the X pre cells) fall from 1.6 to 1.0 at 5 min and never recover: the tag is gone before the PRP arrives, so nothing is captured. The + memory loses 2.5% (it shares post cells with X). "none" drops too: those are X cells' synapses onto cells outside both patterns, tagged at encoding. Control classes are otherwise untouched. This is the expected behaviour of depotentiation: a specific, input-tied erasure of a fresh tag.
+- **D6 trims the STC synapses most** (Fig. 1g, h). At encoding, cells that are potentiated in one pattern depress their inputs from the silent cells, which often are the cross-pattern inputs (X→+, +→X lose 11–13%), and X and + themselves lose 5–7% through overlapping episodes. Control classes are hardly lower at 8 h because their early tags decay anyway; the visible effect there is in the first hours (the twin patterns start at 1.25 instead of 1.42).
+- **All four together** (Fig. 1i, j): X is erased by D5 and then, being no longer spared (W < 1.5), downscaled by D3 to 0.80, below the untagged level. + survives at 1.43. Controls end at 0.82–0.84. The capture contrast falls to 0.24, almost all of it from D5 erasing X.
 
 ## Open points
 
