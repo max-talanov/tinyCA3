@@ -41,6 +41,7 @@ import numpy as np
 
 from circuit import (CELL_IDS, LAYOUT, MOD_PATTERN, PATTERN_ORDER, PATTERNS, PROBES, RESULTS, Circuit, CircuitParams,
                      class_synapse_masks, pattern_synapse_mask)
+import depression
 import downscale
 from stc import MOD_CELLS, VOLUME_CELLS, ModPulse, STCParams, advance, modulator_at
 
@@ -59,8 +60,23 @@ EVENT_MS, SWR_AT_MS = 450.0, 200.0
 # variant 1b of docs/replay_plasticity_plan_2026-12-04.md). D3_ETA is calibrated on replay_bench.py to the plan's
 # target of about -20% for untagged synapses over the four replay epochs. --downscale 0 switches it off and gives the
 # runs of every report before 2026-12-23.
-D3_ETA = 0.1                   # replay_bench.py, 2026-12-22: untagged synapses -17.7% over the four epochs (seed 1)
+D3_ETA = 0.2                   # replay_bench.py, 2026-12-23, with D3_W_MAX: untagged -20.5%, captured -0.2% (seed 1)
 D3_S_MIN = 0.75
+# Phase 2 (2026-12-23): the cut is eta * f(W), f = clip((D3_W_MAX - W) / (D3_W_MAX - 1), 0, 1), so strong (captured)
+# synapses are spared (downscale.sparing). --d3-wmax 0 gives the uniform rule.
+D3_W_MAX = 1.5                 # the uniform rule (D3_ETA 0.1, no sparing) was the default on 2026-12-23 only
+# D2, presynaptic A1R inhibition: tonic adenosine lowers release, U -> U (1 - i_tonic) on every P1 synapse. i_tonic =
+# 0.15 at rat Schaffer collaterals, 34 C, 2.5 mM Ca (Mitchell, Lupica & Dunwiddie 1993), the value of TMSynPI in
+# tinyHippo-bio-plasticity. The phasic, activity-released part is not modelled. Off by default (--a1r 0.15).
+D2_TONIC = 0.15
+# D5 needs low-frequency stimulation soon after induction, which the main protocol has none of: --lfs adds one, 1 Hz
+# for LFS_N pulses onto the cells of the DA pattern, LFS_DELAY_S after encoding ends (Staubli & Lynch 1990: 5-15 min;
+# Sajikumar & Frey 2004: 5 min). LFS_W is the suprathreshold single-input weight of swr_random_vs_pattern.CUE_W. The
+# block runs in the encoding (awake) state. --d5 applies depression.depotentiate after it; without --d5 the same
+# stimulation acts only through the calcium rule.
+LFS_DELAY_S, LFS_HZ, LFS_N, LFS_W = 300.0, 1.0, 30, 0.015
+LFS_MS = LFS_N * 1000.0 / LFS_HZ + 500.0
+# D6, heterosynaptic depression (depression.heterosynaptic): --d6 <eta>, off by default; 0.5 is the value used.
 REPLAY_FRACTION = 0.8          # pattern k counts as replayed if >= 80% of its cells spike in the event window
 
 
@@ -119,6 +135,15 @@ def main():
                          "not by (1 - eta) per presynaptic spike, toward --s-min (downscale.py). Default D3_ETA (on; "
                          "suffix _ds<eta>); 0 = off, as in every run before 2026-12-23 (no suffix)")
     ap.add_argument("--s-min", type=float, default=D3_S_MIN, help="floor of the sleep scaling factor s")
+    ap.add_argument("--d3-wmax", type=float, default=D3_W_MAX if D3_W_MAX else 0.0,
+                    help="D3 phase 2: spare synapses with W = 1 + Tt + z near this value (0 = the uniform rule; "
+                         "suffix _wm<x>)")
+    ap.add_argument("--a1r", type=float, default=0.0,
+                    help=f"D2 tonic A1R inhibition of P1 release, U -> U (1 - a1r); {D2_TONIC} = Mitchell et al. 1993 "
+                         "(suffix _a1r<x>)")
+    ap.add_argument("--lfs", action="store_true", help="the LFS protocol onto the DA pattern (suffix _lfs)")
+    ap.add_argument("--d5", action="store_true", help="D5 depotentiation after the LFS block (needs --lfs; suffix _d5)")
+    ap.add_argument("--d6", type=float, default=0.0, help="D6 heterosynaptic depression at this eta (suffix _d6<x>)")
     ap.add_argument("--no-stc", action="store_true",
                     help="STP only: P1 synapses with plastic = 0 (no tag, no capture), everything else unchanged")
     args = ap.parse_args()
@@ -134,6 +159,11 @@ def main():
     if args.no_stc:
         for _, _, s in circ.p1:
             s.plastic = 0
+    if args.d5 and not args.lfs:
+        raise SystemExit("--d5 needs --lfs: without low-frequency stimulation D5 never acts")
+    if args.a1r > 0:                                    # D2: tonic A1R on the recurrent terminals
+        for _, _, s in circ.p1:
+            s.U = s.U * (1.0 - args.a1r)
     from cells import h
     syn_of = {(a, b): s for a, b, s in circ.p1}
     probe_rec = {}
@@ -198,6 +228,20 @@ def main():
         v.play_remove()
     Tt, z = enc["Tt"], enc["z"]
     t_s = t_enc_ms / 1000.0
+    t_tag = np.where(Tt > depression.THETA_TAG, t_s, np.nan)          # D5: when each tag was set
+    plast_log = []                                                    # what D3, D5 and D6 did, block by block
+    if args.d6 > 0:                                                   # D6 per pattern presentation
+        dsum, nh = np.zeros(n), 0
+        for k, t_on in enc_on.items():
+            a, b = int(t_on / 5.0), min(int((t_on + ENC_STEP_MS) / 5.0), enc["Tt_trace"].shape[1] - 1)
+            dTt = enc["Tt_trace"][:, b] - enc["Tt_trace"][:, a]
+            cnt = downscale.spike_counts(enc["spikes"], (t_on, t_on + ENC_STEP_MS))
+            d, h_ = depression.heterosynaptic(dTt, cnt > 0, circ.p1_pre, post_idx, eta=args.d6)
+            dsum += d
+            nh += h_
+        Tt = depression.apply_floor(Tt + dsum)
+        plast_log.append(dict(t_s=t_s, kind="encoding", d6_n=nh, d6_sum=float(dsum.sum())))
+        print(f"D6 at encoding: {nh} synapse-episodes depressed, total dTt {dsum.sum():.3f}", flush=True)
     pulses = [ModPulse(m, enc_on[k] / 1000.0, 60.0 * args.mod_min, reach=REACH) for m, k in MOD_PATTERN.items()]
     if args.no_encoding_da:
         pulses = [p for p in pulses if p.source != "DA"]
@@ -223,11 +267,37 @@ def main():
     events = []
     block = 1
     event_times = [h_ * 3600.0 + i * EVENT_GAP_S for h_ in EPOCHS_H for i in range(N_EVENTS)]
-    for ev_t in event_times + [T_END_S]:
+    sched = [(t_, "swr") for t_ in event_times] + ([(t_s + LFS_DELAY_S, "lfs")] if args.lfs else [])
+    sched.sort()
+    lfs_cells = sorted(PATTERNS[MOD_PATTERN["DA"]])
+    for ev_t, kind in sched + [(T_END_S, "end")]:
         Tt, z, P, G = advance(Tt, z, P, post_idx, pulses, t_s, ev_t, sp, on_step=log, G=G)
         t_s = ev_t
-        if ev_t >= T_END_S:
+        if kind == "end":
             break
+        if kind == "lfs":
+            circ.set_state(replay=False)
+            for i in range(LFS_N):
+                circ.schedule_cue(lfs_cells, 100.0 + i * 1000.0 / LFS_HZ, w=LFS_W, jitter=0.0)
+            Tt0 = Tt.copy()
+            r = circ.run_block(LFS_MS, Tt, z, P, block=block)
+            circ.clear_schedules()
+            block += 1
+            Tt, z = r["Tt"], r["z"]
+            cnt = downscale.spike_counts(r["spikes"], (0.0, LFS_MS))
+            if args.d6 > 0:
+                d, nh = depression.heterosynaptic(Tt - Tt0, cnt > 0, circ.p1_pre, post_idx, eta=args.d6)
+                Tt = depression.apply_floor(Tt + d)
+            t_tag = depression.tag_times(Tt0, Tt, t_tag, t_s)
+            n5 = 0
+            if args.d5:
+                Tt, n5 = depression.depotentiate(Tt, t_tag, t_s, cnt, circ.p1_pre)
+            lfs_info = dict(t_s=t_s, kind="lfs", spikes={c: int(k) for c, k in zip(CELL_IDS, cnt)}, d5_reset=n5,
+                            dTt_block=float((r["Tt"] - Tt0).sum()))
+            plast_log.append(lfs_info)
+            print(f"LFS at {t_s / 60:.1f} min: spikes of the stimulated cells "
+                  f"{[int(cnt[CELL_IDS.index(c)]) for c in lfs_cells]}, D5 reset {n5} tags", flush=True)
+            continue
         if args.no_replay:
             continue
         circ.set_state(replay=True)                     # replay state
@@ -236,14 +306,24 @@ def main():
         set_ht7(args.ht7_ih if ht_on else 0.0)
         circ.schedule_swr(SWR_AT_MS, event=block)
         w_before = (circ.s * (1.0 + Tt + z)).astype(np.float32)        # W = s (1 + Tt + z); s = 1 without --downscale
+        Tt0 = Tt.copy()
         r = circ.run_block(EVENT_MS, Tt, z, P, block=block)
         grab_probes(t_s, "replay")
         circ.clear_schedules()
         block += 1
         Tt, z = r["Tt"], r["z"]
+        rec = dict(t_s=t_s, kind="swr")
+        if args.d6 > 0:
+            cnt = downscale.spike_counts(r["spikes"])
+            d, rec["d6_n"] = depression.heterosynaptic(Tt - Tt0, cnt > 0, circ.p1_pre, post_idx, eta=args.d6)
+            Tt = depression.apply_floor(Tt + d)
+        t_tag = depression.tag_times(Tt0, Tt, t_tag, t_s)
         if args.downscale > 0:
-            s_new, _ = downscale.update(circ.s, r["spikes"], circ.p1_pre, circ.p1_post, args.downscale, args.s_min)
+            s_new, rec["d3_n"] = downscale.update(circ.s, r["spikes"], circ.p1_pre, circ.p1_post, args.downscale,
+                                                  args.s_min, W=1.0 + Tt + z,
+                                                  w_max=args.d3_wmax if args.d3_wmax > 0 else None)
             circ.set_scaling(s_new)
+        plast_log.append(rec)
         win = lambda st: np.any((st > SWR_AT_MS - 5) & (st < EVENT_MS - 10))
         active = {cid for cid in CELL_IDS if win(r["spikes"][("PYR", cid)])}
         frac = {k: len(active & set(PATTERNS[k])) / len(PATTERNS[k]) for k in PATTERN_ORDER}
@@ -290,6 +370,13 @@ def main():
             suffix += f"_k{args.kappa_5ht:g}"
         if args.downscale > 0 and not args.no_replay:     # without events D3 never acts: same run as --downscale 0
             suffix += f"_ds{args.downscale:g}" + (f"_smin{args.s_min:g}" if args.s_min != 0.75 else "")
+            suffix += f"_wm{args.d3_wmax:g}" if args.d3_wmax > 0 else ""
+        if args.a1r > 0:
+            suffix += f"_a1r{args.a1r:g}"
+        if args.lfs:
+            suffix += "_lfs" + ("_d5" if args.d5 else "")
+        if args.d6 > 0:
+            suffix += f"_d6{args.d6:g}"
         if args.trace:
             suffix += "_trace"
         name = OUT / "seeds" / f"pilot_s{args.seed}{suffix}.pkl"
@@ -299,7 +386,8 @@ def main():
                              slow_Tt=slow["Tt"], slow_z=slow["z"], slow_P=np.array(slow["P"]),
                              slow_G=np.array(slow["G"]), gate=args.gate, events=events,
                              z_final=z, Tt_final=Tt, s_final=circ.s.copy(), slow_s=slow["s"],
-                             downscale=args.downscale, s_min=args.s_min, snapshots=snapshots, masks=masks,
+                             downscale=args.downscale, s_min=args.s_min, d3_wmax=args.d3_wmax, a1r=args.a1r,
+                             lfs=args.lfs, d5=args.d5, d6=args.d6, plast_log=plast_log, snapshots=snapshots, masks=masks,
                              p1_pre=circ.p1_pre, p1_post=circ.p1_post, params=cp.__dict__, no_stc=args.no_stc, prp_block=args.prp_block, mod_min=args.mod_min, ht_girk=args.ht_girk, mf_5ht=args.mf_5ht,
                              reach=REACH, ht7_ih=args.ht7_ih, kappa=dict(sp.kappa),
                              probes=probes, probe_pairs=PROBES, U=float(circ.p1[0][2].U),

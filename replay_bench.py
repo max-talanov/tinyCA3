@@ -30,7 +30,7 @@ CAPTURED = ("X", "+", "X→+", "+→X")
 RUNAWAY = 23
 
 
-def run(eta, s_min, tag):
+def run(eta, s_min, tag, w_max=None):
     from circuit import Circuit, CircuitParams
     from class_stats import load
     d = load(1, SRC)
@@ -46,7 +46,8 @@ def run(eta, s_min, tag):
         circ.schedule_swr(SWR_AT_MS, event=block)
         r = circ.run_block(EVENT_MS, Tt0, np.zeros(n), np.zeros(len(CELL_IDS)), block=block)
         circ.clear_schedules()
-        s_new, n_scaled = update(s, r["spikes"], circ.p1_pre, circ.p1_post, eta, s_min)
+        s_new, n_scaled = update(s, r["spikes"], circ.p1_pre, circ.p1_post, eta, s_min,
+                                 W=1.0 + r["Tt"] + r["z"], w_max=w_max)
         W0 = s * (1.0 + Tt0)
         W1 = s_new * (1.0 + r["Tt"] + r["z"])
         dW = W1 - W0
@@ -61,7 +62,8 @@ def run(eta, s_min, tag):
         s = s_new
         print(f"{tag} event {block:2d}: active {len(active):2d} replayed {replayed} scaled {n_scaled:3d}", flush=True)
     RES.mkdir(parents=True, exist_ok=True)
-    (RES / f"{tag}.json").write_text(json.dumps(dict(eta=eta, s_min=s_min, events=out), ensure_ascii=False))
+    (RES / f"{tag}.json").write_text(json.dumps(dict(eta=eta, s_min=s_min, w_max=w_max, events=out),
+                                                 ensure_ascii=False))
 
 
 def readouts(path):
@@ -70,7 +72,7 @@ def readouts(path):
     ep = [ev[i * N_EV:(i + 1) * N_EV] for i in range(4)]
     sel = [[e["selectivity"] for e in x if e["selectivity"] is not None] for x in ep]
     return dict(
-        eta=r["eta"], s_min=r["s_min"],
+        eta=r["eta"], s_min=r["s_min"], w_max=r.get("w_max"),
         dW_epoch_x1e3={k: [round(sum(e["dW_class"][k] for e in x) * 1000, 2) for x in ep] for k in CLASSES},
         selectivity_x1e3=[round(float(np.mean(v)) * 1000, 3) if v else None for v in sel],
         s_end={k: round(ev[-1]["s_class"][k], 4) for k in CLASSES},
@@ -90,9 +92,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--eta", type=float, default=0.0)
     ap.add_argument("--s-min", type=float, default=0.75)
+    ap.add_argument("--w-max", type=float, default=None, help="phase 2: spare synapses with W near w_max")
     ap.add_argument("--summary", action="store_true")
     a = ap.parse_args()
     if a.summary:
         summary()
     else:
-        run(a.eta, a.s_min, f"eta{a.eta:g}_smin{a.s_min:g}")
+        run(a.eta, a.s_min, f"eta{a.eta:g}_smin{a.s_min:g}" + (f"_wmax{a.w_max:g}" if a.w_max else ""), a.w_max)
