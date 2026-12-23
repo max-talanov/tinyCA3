@@ -192,6 +192,10 @@ class Circuit:
         # sleep scaling factor s of every P1 synapse (plan of 2026-12-04, phase 1): W_eff = s * (1 + Tt + z). It
         # acts on transmission only, through the NetCon weight; the calcium of the tag rule does not depend on it.
         self.s = np.ones(len(self.p1))
+        # Presynaptic release scale (D2): the synapse normalises each response by its own U (scale = rel / U in
+        # TMExp2SynNMDA_STC.mod), so lowering U alone leaves the first response unchanged. set_release_scale() lowers
+        # U and multiplies the weight by the same factor, so the response is rel / U_original.
+        self.release_scale = 1.0
         self._replay = False
         # P2, P3
         for cid in CELL_IDS:
@@ -298,9 +302,16 @@ class Circuit:
         self.set_inhibition_scale(self.p.replay_inh_scale if replay else 1.0)
 
     def _apply_p1_weights(self):
-        base = self.p.w0 * (self.p.replay_p1_scale if self._replay else 1.0)
+        base = self.p.w0 * (self.p.replay_p1_scale if self._replay else 1.0) * self.release_scale
         for nc, si in zip(self.p1_nc, self.s):
             nc.weight[0] = base * si
+
+    def set_release_scale(self, f):
+        """D2: release probability of every P1 synapse x f, normalised to the original U (see __init__)."""
+        for _, _, syn in self.p1:
+            syn.U = syn.U * f / self.release_scale
+        self.release_scale = f
+        self._apply_p1_weights()
 
     def set_scaling(self, s):
         """Set the sleep scaling factor s of every P1 synapse (array, one per synapse; 1 = no scaling)."""

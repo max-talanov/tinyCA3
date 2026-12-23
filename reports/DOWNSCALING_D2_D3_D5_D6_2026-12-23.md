@@ -3,6 +3,14 @@
 23 December 2026. Process numbers follow [the plasticity process list](../docs/plasticity_processes_2026-12-22.md).
 Earlier today: [uniform D3](D3_REPLAY_DOWNSCALING_2026-12-23.md).
 
+> **Correction, 24 December: the D2 results below are wrong and are being rerun.** The synapse normalises each
+> response by its own release probability (`scale = rel / U` in `neuron/TMExp2SynNMDA_STC.mod`), so lowering U
+> alone left the first response of a train unchanged and only made the synapse facilitate a little more. D2 now
+> lowers U and scales the weight by the same factor (`Circuit.set_release_scale`), so the response is rel / U
+> of the original U. The D2 and "all four" rows (Fig. 1c, d and i, j; the D2 and all-four lines of the table)
+> come from the faulty version; their runs are kept in `results/layout_B/seeds/d2_U_normalised_bug/`. A
+> weaker D6 (η 0.25) is being run at the same time. This report will be updated when the reruns finish.
+
 ## What was added
 
 | Process | Rule in the model | Flag | Default |

@@ -162,8 +162,7 @@ def main():
     if args.d5 and not args.lfs:
         raise SystemExit("--d5 needs --lfs: without low-frequency stimulation D5 never acts")
     if args.a1r > 0:                                    # D2: tonic A1R on the recurrent terminals
-        for _, _, s in circ.p1:
-            s.U = s.U * (1.0 - args.a1r)
+        circ.set_release_scale(1.0 - args.a1r)          # U and the weight both x (1 - a1r); fixed 2026-12-24
     from cells import h
     syn_of = {(a, b): s for a, b, s in circ.p1}
     probe_rec = {}
