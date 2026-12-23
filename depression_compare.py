@@ -47,10 +47,10 @@ WHOLE = ((0.02, 8.0),)
 # When each process acts: (label, spans, colour). D6 also acts at each pattern presentation during encoding, which
 # ends 14 s into the run, before this axis begins.
 ACTS = {
-    "D2": ("D2 acts: tonic, the whole run (encoding included)", WHOLE, "#7c3aed"),
-    "D3": ("D3 acts: after each replay event (4 epochs x 20 events)", EPOCH_SPANS, "#0f766e"),
-    "D5": ("D5 acts: LFS block onto the X cells, 5.2-5.7 min", LFS_SPAN, "#dc2626"),
-    "D6": ("D6 acts: after each replay event, and at each pattern during encoding (before 1 min)", EPOCH_SPANS,
+    "D2": ("D2 acts (only in the 'with' run): tonic, the whole run (encoding included)", WHOLE, "#7c3aed"),
+    "D3": ("D3 acts (only in the 'with' run): after each replay event (4 epochs x 20 events)", EPOCH_SPANS, "#0f766e"),
+    "D5": ("D5 acts (only in the 'with' run): LFS block onto the X cells, 5.2-5.7 min", LFS_SPAN, "#dc2626"),
+    "D6": ("D6 acts (only in the 'with' run): each replay event, and each pattern at encoding (before 1 min)", EPOCH_SPANS,
            "#a16207"),
 }
 DIFF = (("X", DA), ("+", HT), ("=", CTRL), ("‖", "#9ca3af"), ("none", "#000000"))
@@ -106,7 +106,7 @@ def main():
 
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    fig, axes = plt.subplots(len(rows), 3, figsize=(15.5, 2.55 * len(rows) + 1.3), sharex=True, squeeze=False,
+    fig, axes = plt.subplots(len(rows), 3, figsize=(15.5, 2.55 * len(rows) + 1.9), sharex=True, squeeze=False,
                              gridspec_kw=dict(width_ratios=(1, 1, 0.9)))
     for r, (title, on, off, acts) in enumerate(rows):
         for c in range(3):
@@ -155,15 +155,15 @@ def main():
                 Line2D([], [], color=CTRL, lw=2, label="= (twin, no modulator)"),
                 Line2D([], [], color="#9ca3af", lw=2, label="‖ (twin, no modulator)"),
                 Line2D([], [], color="#000000", lw=2, label="none (never co-presented)"),
-                Line2D([], [], color="0.3", lw=1.8, label="with the process (mean of 5 seeds)"),
-                Line2D([], [], color="0.3", lw=1.2, ls=(0, (3, 2)), label="without it"),
+                Line2D([], [], color="0.3", lw=1.8, label="run with the process (mean of 5 seeds)"),
+                Line2D([], [], color="0.3", lw=1.2, ls=(0, (3, 2)), label="run without it (same seeds)"),
                 Patch(color="0.3", alpha=0.2, label="band: min–max over seeds")]
                + [Patch(color=col, label=lab) for lab, _, col in ACTS.values()]
                + [Line2D([], [], color=ACTS["D5"][2], lw=0.8, ls=":", label="LFS onset")])
-    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
     fig.suptitle("Weight W = s (1 + T + z) of each synapse class with and without each downscaling process "
-                 "(layout B, STC condition, seeds 1–5)", fontsize=10.5)
-    fig.tight_layout(rect=(0, 1.15 / (2.55 * len(rows) + 1.3), 1, 0.98))
+                 "(layout B, STC condition, seeds 1–5).\nEach row compares two runs per seed, one with the process and one without it; the right column is their difference", fontsize=10.5)
+    fig.tight_layout(rect=(0, 1.55 / (2.55 * len(rows) + 1.9), 1, 0.97))
     fig.savefig(RESULTS / "fig_depression_compare.png", dpi=150)
 
     # summary: change of W at 8 h by group, each process against its own control

@@ -56,8 +56,8 @@ line style and process strip.
 
 ![weight dynamics](../results/layout_B/fig_depression_compare.png)
 
-**Figure 1.** Mean W of each synapse class with the process (solid, band = min–max over 5 seeds) and without it
-(dashed); right column, the difference. The coloured strips along the top show when the process acts. In g–i the
+**Figure 1.** Each row compares two runs per seed, one with the process and one without it (same wiring, encoding, replay triggers and noise). Mean W of each synapse class with the process (solid, band = min–max over 5 seeds) and without it
+(dashed); right column, the difference. The coloured strips along the top show when the process acts in the run with it; the run without it never has it. So the right column is not D2 (or D3, D5, D6) switching on: it is how far the two runs drift apart. In g–i the
 dashed run also gets the LFS block; only the tag reset (D5) differs. D6's effect at encoding is already there at
 the first point of j–o: the solid curves start lower.
 
