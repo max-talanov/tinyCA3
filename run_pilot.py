@@ -10,6 +10,8 @@ Timeline (real time, no compression):
             from the encoding of X and +
   0.5, 1.5, 3, 6 h  replay epochs: 20 triggered SWR events each, 90 s apart (30 min)
   between   offline integration of Tt, z, P every 10 s
+  after every replay event: D3 replay downscaling of non-replayed inputs, W = s (1 + Tt + z) (on by default since
+            2026-12-22, D3_ETA; --downscale 0 for the earlier runs)
 Usage: .venv/bin/python run_pilot.py                      (seed 1, full output for make_figures.py)
        .venv/bin/python run_pilot.py --seed 3 --light     (results/seeds/pilot_s3.pkl, no voltages or spikes)
        .venv/bin/python run_pilot.py --seed 3 --light --no-replay   (paired control: no SWR events, same slow dynamics)
@@ -51,6 +53,14 @@ EVENT_MS, SWR_AT_MS = 450.0, 200.0
 # Probe synapses (pre, post): release, tag and captured weight recorded every 0.5 ms in every online block, so the
 # per-spike efficacy (release / U) * (1 + Tt + z) can be read out (comparison report of 2026-11-20). PROBES comes
 # from the layout in circuit.py: one probe per synapse class.
+# D3, SWR-triggered depression of non-replayed inputs (Norimoto et al. 2018; docs/plasticity_processes_2026-12-22.md):
+# on by default since 2026-12-23. After every replay event, a P1 synapse whose presynaptic cell fired and whose
+# postsynaptic cell did not is scaled by (1 - D3_ETA) per presynaptic spike toward the floor D3_S_MIN (downscale.py,
+# variant 1b of docs/replay_plasticity_plan_2026-12-04.md). D3_ETA is calibrated on replay_bench.py to the plan's
+# target of about -20% for untagged synapses over the four replay epochs. --downscale 0 switches it off and gives the
+# runs of every report before 2026-12-23.
+D3_ETA = 0.1                   # replay_bench.py, 2026-12-22: untagged synapses -17.7% over the four epochs (seed 1)
+D3_S_MIN = 0.75
 REPLAY_FRACTION = 0.8          # pattern k counts as replayed if >= 80% of its cells spike in the event window
 
 
@@ -103,11 +113,12 @@ def main():
                     help="with --light: also keep the spikes and voltages (1 ms, float32) of encoding and of every event, "
                          "the 5-ms tag trace of encoding, and 1 + Tt + z of every synapse before and after each event "
                          "(suffix _trace; extended report of 2026-11-27)")
-    ap.add_argument("--downscale", type=float, default=0.0,
-                    help="phase 1b of docs/replay_plasticity_plan_2026-12-04.md: after each replay event, scale the "
-                         "P1 synapses whose presynaptic cell fired and postsynaptic cell did not by (1 - eta) per "
-                         "presynaptic spike, toward --s-min (downscale.py). 0 = off (suffix _ds<eta>)")
-    ap.add_argument("--s-min", type=float, default=0.75, help="floor of the sleep scaling factor s")
+    ap.add_argument("--downscale", type=float, default=D3_ETA,
+                    help="D3 replay downscaling (phase 1b of docs/replay_plasticity_plan_2026-12-04.md): after each "
+                         "replay event, scale the P1 synapses whose presynaptic cell fired and postsynaptic cell did "
+                         "not by (1 - eta) per presynaptic spike, toward --s-min (downscale.py). Default D3_ETA (on; "
+                         "suffix _ds<eta>); 0 = off, as in every run before 2026-12-23 (no suffix)")
+    ap.add_argument("--s-min", type=float, default=D3_S_MIN, help="floor of the sleep scaling factor s")
     ap.add_argument("--no-stc", action="store_true",
                     help="STP only: P1 synapses with plastic = 0 (no tag, no capture), everything else unchanged")
     args = ap.parse_args()
@@ -277,7 +288,7 @@ def main():
             suffix += "_ht7"
         if args.kappa_5ht != 1.0:
             suffix += f"_k{args.kappa_5ht:g}"
-        if args.downscale > 0:
+        if args.downscale > 0 and not args.no_replay:     # without events D3 never acts: same run as --downscale 0
             suffix += f"_ds{args.downscale:g}" + (f"_smin{args.s_min:g}" if args.s_min != 0.75 else "")
         if args.trace:
             suffix += "_trace"

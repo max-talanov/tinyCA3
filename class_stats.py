@@ -63,15 +63,23 @@ def load(seed, suffix):
 
 
 def class_weight(d):
-    """t (h) and mean 1 + Tt + z per class from the slow log (keys 'syn:<class>' written by run_pilot.py)."""
+    """t (h) and mean W per class from the slow log (keys 'syn:<class>' written by run_pilot.py).
+    W = s (1 + Tt + z). With replay downscaling (D3, run_pilot.py --downscale) s < 1 after replay events; the slow log
+    keeps class means only, so the time course uses mean(s) * mean(1 + Tt + z), which is exact while s is uniform
+    within a class and an approximation otherwise. final_weight() is exact. Runs without s logged have s = 1."""
     t = np.asarray(d["slow_t"]) / 3600.0
     keys = [k for k in d["slow_Tt"][0] if k.startswith("syn:")]
-    return t, {k[4:]: 1 + np.array([a[k] + b[k] for a, b in zip(d["slow_Tt"], d["slow_z"])]) for k in keys}
+    s_log = d.get("slow_s") or [None] * len(d["slow_Tt"])
+    sc = lambda srow, k: 1.0 if not srow or k not in srow else srow[k]
+    return t, {k[4:]: np.array([sc(r, k) * (1 + a[k] + b[k]) for a, b, r in zip(d["slow_Tt"], d["slow_z"], s_log)])
+               for k in keys}
 
 
 def final_weight(d):
-    """Mean 1 + Tt + z per class at the end of the run, from the final state."""
-    return {k[4:]: float(np.mean(1 + d["Tt_final"][m] + d["z_final"][m])) for k, m in d["masks"].items()
+    """Mean W = s (1 + Tt + z) per class at the end of the run, from the final state (s = 1 if not saved)."""
+    s = d.get("s_final")
+    s = np.ones_like(d["z_final"]) if s is None else s
+    return {k[4:]: float(np.mean(s[m] * (1 + d["Tt_final"][m] + d["z_final"][m]))) for k, m in d["masks"].items()
             if k.startswith("syn:")}
 
 
@@ -84,12 +92,16 @@ def main():
                          "unmodulated contrast")
     ap.add_argument("--ht7", action="store_true", help="runs with the 5-HT7 Ih shift (run_pilot.py --ht7-ih, suffix _ht7)")
     ap.add_argument("--mf-5ht", type=float, default=1.0, help="runs with a weaker drive onto the + cells (suffix _mf<x>)")
+    ap.add_argument("--ds", type=float, default=0.0,
+                    help="runs with replay downscaling D3 at this eta (run_pilot.py --downscale, suffix _ds<eta>). "
+                         "The no-replay condition has no events, so D3 never acts in it and its runs carry no suffix")
     args = ap.parse_args()
     tag = ((f"_mf{args.mf_5ht:g}" if args.mf_5ht != 1.0 else "") + ("_vol" if args.vol else "")
            + ("_girk" if args.girk else "") + ("_ht7" if args.ht7 else ""))
+    ds = f"_ds{args.ds:g}" if args.ds > 0 else ""
     if not BASIC_DISJOINT:
         raise SystemExit(f"layout {LAYOUT}: synapse classes need disjoint basic patterns (use TINYCA3_LAYOUT=B)")
-    runs = {c: [d for d in (load(sd, suf) for sd in SEEDS) if d is not None] for c, suf in ((c, suf + tag) for c, suf in COND.items())}
+    runs = {c: [d for d in (load(sd, suf) for sd in SEEDS) if d is not None] for c, suf in ((c, suf + tag + ("" if suf.endswith("_norep") else ds)) for c, suf in COND.items())}
     runs = {c: r for c, r in runs.items() if r}
     if not runs:
         raise SystemExit(f"no runs found in {RESULTS / 'seeds'}")
@@ -110,6 +122,7 @@ def main():
             r = res[k]
             print(f"  {k:6s} W(1h)={r['mean_at_h'][1.0]:.3f}  W(8h)={r['mean_8h']:.3f} [{r['min_8h']:.3f}, {r['max_8h']:.3f}]")
         print("  modulated - twin control at 8 h:", res["twin_difference_8h"])
+    tag += ds
     with open(RESULTS / f"class_stats{tag}.json", "w") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
 
