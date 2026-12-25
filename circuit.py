@@ -307,9 +307,12 @@ class Circuit:
             nc.weight[0] = base * si
 
     def set_release_scale(self, f):
-        """D2: release probability of every P1 synapse x f, normalised to the original U (see __init__)."""
+        """D2: release probability of every P1 synapse x f, normalised to the original U (see __init__). The
+        presynaptic calcium step c_pre is scaled by f too (2026-12-24): fewer released vesicles, less NMDA calcium per
+        presynaptic spike, so the tag rule sees the lower release as well as the transmission does."""
         for _, _, syn in self.p1:
             syn.U = syn.U * f / self.release_scale
+            syn.c_pre = self.p.c_pre * f
         self.release_scale = f
         self._apply_p1_weights()
 

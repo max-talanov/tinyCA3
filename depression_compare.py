@@ -13,9 +13,11 @@ Synapse groups: STC synapses = the captured classes X (DA) and + (5-HT); control
 patterns no modulator reached, and "none", synapses between cells never presented together.
 W = s (1 + Tt + z): the time course from the slow log (class means), the 8 h values exact (class_stats).
 Writes results/layout_B/depression_compare.json and fig_depression_compare.png.
-Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python depression_compare.py
+Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python depression_compare.py [--d3on]
+--d3on: D2, D5 and D6 each on top of D3 (COMPARISONS_D3ON), files with the suffix _d3on.
 """
 import json
+import textwrap
 
 import matplotlib
 
@@ -38,6 +40,17 @@ COMPARISONS = (
     ("D6 heterosynaptic depression, η 0.25", B + "_d60.25", B, ("D6",)),
     ("All four: D3 + D2 + D5 + D6", B + "_ds0.2_wm1.5_a1r0.15_lfs_d5_d60.5", B, ("D2", "D3", "D5", "D6")),
 )
+# --d3on (2026-12-24): D2, D5 and D6 each on top of D3, which acts in both runs of the row ("D3both"); D2 with c_pre
+# scaled by the release factor as well (circuit.set_release_scale). The first and last rows are against no process.
+D3 = B + "_ds0.2_wm1.5"
+COMPARISONS_D3ON = (
+    ("D3 replay downscaling, selective", D3, B, ("D3",)),
+    ("D2 on top of D3 (release and c_pre x 0.85)", D3 + "_a1r0.15", D3, ("D2", "D3both")),
+    ("D5 on top of D3 (LFS onto X at 5 min)", D3 + "_lfs_d5", D3 + "_lfs", ("D5", "D3both")),
+    ("D6 on top of D3, η 0.5", D3 + "_d60.5", D3, ("D6", "D3both")),
+    ("D6 on top of D3, η 0.25", D3 + "_d60.25", D3, ("D6", "D3both")),
+    ("All four: D3 + D2 + D5 + D6", D3 + "_a1r0.15_lfs_d5_d60.5", B, ("D2", "D3", "D5", "D6")),
+)
 STC = (("X", DA, "X (DA)"), ("+", HT, "+ (5-HT)"))
 CONTROL = (("=", CTRL, "="), ("‖", "#9ca3af", "‖"), ("none", "#000000", "none"))
 CAPTURED, UNCAPTURED = ("X", "+", "X→+", "+→X"), ("=", "‖", "=→‖", "‖→=")
@@ -52,6 +65,7 @@ ACTS = {
     "D5": ("D5 acts (only in the 'with' run): LFS block onto the X cells, 5.2-5.7 min", LFS_SPAN, "#dc2626"),
     "D6": ("D6 acts (only in the 'with' run): each replay event, and each pattern at encoding (before 1 min)", EPOCH_SPANS,
            "#a16207"),
+    "D3both": ("D3 acts in both runs of the row (D3-on rows): after each replay event", EPOCH_SPANS, "#5eead4"),
 }
 DIFF = (("X", DA), ("+", HT), ("=", CTRL), ("‖", "#9ca3af"), ("none", "#000000"))
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
@@ -75,9 +89,12 @@ def contrast(w):
 
 
 def main():
+    import sys
+    d3on = "--d3on" in sys.argv
+    tag = "_d3on" if d3on else ""
     out = {}
     rows = []
-    for title, on_suf, off_suf, acts in COMPARISONS:
+    for title, on_suf, off_suf, acts in (COMPARISONS_D3ON if d3on else COMPARISONS):
         on, off = runs(on_suf), runs(off_suf)
         seeds = sorted(set(on) & set(off))
         if not seeds:
@@ -101,7 +118,7 @@ def main():
         for k, v in res["W8h"].items():
             print(f"  {k:5s} off {v['off']:.3f}  on {v['on']:.3f}  diff {v['diff']:+.3f}  lower {v['n_lower']}/{v['n']}")
         print("  captured - uncaptured:", res["capture_contrast"])
-    with open(RESULTS / "depression_compare.json", "w") as f:
+    with open(RESULTS / f"depression_compare{tag}.json", "w") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
 
     from matplotlib.lines import Line2D
@@ -135,7 +152,7 @@ def main():
                 for a, b in spans:
                     b = max(b, a * 1.12)                     # keep the 30 s LFS block visible on the log axis
                     ax.add_patch(plt.Rectangle((a, y0), b - a, 0.04, transform=tr, color=col, lw=0, clip_on=False))
-                    if key in ("D3", "D6"):
+                    if key in ("D3", "D6", "D3both"):
                         ax.axvspan(a, b, color=col, alpha=0.06, lw=0, zorder=0)
                 if key == "D5":
                     ax.axvline(spans[0][0], color=col, lw=0.8, ls=":")
@@ -147,7 +164,7 @@ def main():
                 ax.set_title(("STC synapses (captured: X, +)", "control synapses (=, ‖, none)",
                               "difference: with − without")[c], fontsize=10)
             if c == 0:
-                ax.set_ylabel(f"{title}\n\nmean W", fontsize=8.5)
+                ax.set_ylabel("\n".join(textwrap.wrap(title, 30)) + "\n\nmean W", fontsize=8.5)
             elif c == 2:
                 ax.set_ylabel("ΔW", fontsize=8.5)
     handles = ([Line2D([], [], color=DA, lw=2, label="X (DA), captured"),
@@ -158,25 +175,27 @@ def main():
                 Line2D([], [], color="0.3", lw=1.8, label="run with the process (mean of 5 seeds)"),
                 Line2D([], [], color="0.3", lw=1.2, ls=(0, (3, 2)), label="run without it (same seeds)"),
                 Patch(color="0.3", alpha=0.2, label="band: min–max over seeds")]
-               + [Patch(color=col, label=lab) for lab, _, col in ACTS.values()]
+               + [Patch(color=col, label=lab) for key, (lab, _, col) in ACTS.items() if d3on or key != "D3both"]
                + [Line2D([], [], color=ACTS["D5"][2], lw=0.8, ls=":", label="LFS onset")])
     fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
     fig.suptitle("Weight W = s (1 + T + z) of each synapse class with and without each downscaling process "
-                 "(layout B, STC condition, seeds 1–5).\nEach row compares two runs per seed, one with the process and one without it; the right column is their difference", fontsize=10.5)
+                 "(layout B, STC condition, seeds 1–5).\nEach row compares two runs per seed, one with the process and one without it; the right column is their difference"
+                 + ("; in rows 2–5 (panels d–o) D3 is on in both runs" if d3on else ""), fontsize=10.5)
     fig.tight_layout(rect=(0, 1.55 / (2.55 * len(rows) + 1.9), 1, 0.97))
-    fig.savefig(RESULTS / "fig_depression_compare.png", dpi=150)
+    fig.savefig(RESULTS / f"fig_depression_compare{tag}.png", dpi=150)
 
     # summary: change of W at 8 h by group, each process against its own control
-    fig, ax = plt.subplots(figsize=(10, 3.6))
-    groups = (("X", DA), ("+", HT), ("=", CTRL), ("‖", "#9ca3af"), ("none", "#000000"))
+    fig, ax = plt.subplots(figsize=(11, 3.8))
+    groups = (("X", DA), ("+", HT), ("X→+", "#f4a582"), ("+→X", "#92c5de"), ("=", CTRL), ("‖", "#9ca3af"),
+              ("none", "#000000"))
     x = np.arange(len(out))
-    wdt = 0.16
+    wdt = 0.115
     for i, (k, col) in enumerate(groups):
         vals = [100 * (out[t]["W8h"][k]["on"] / out[t]["W8h"][k]["off"] - 1) for t in out]
-        ax.bar(x + (i - 2) * wdt, vals, wdt, color=col, edgecolor="k", lw=0.4, label=k)
+        ax.bar(x + (i - 3) * wdt, vals, wdt, color=col, edgecolor="k", lw=0.4, label=k)
         for xi, t in zip(x, out):
             v = out[t]["W8h"][k]
-            ax.text(xi + (i - 2) * wdt, 0.6 if vals[list(out).index(t)] >= 0 else -0.6,
+            ax.text(xi + (i - 3) * wdt, 0.6 if vals[list(out).index(t)] >= 0 else -0.6,
                     f"{v['n_lower']}", ha="center", va="bottom" if vals[list(out).index(t)] >= 0 else "top",
                     fontsize=6.5, color="0.3")
     ax.axhline(0, color="0.5", lw=0.6)
@@ -185,10 +204,12 @@ def main():
     ax.set_ylabel("W at 8 h, with vs without (%)")
     ax.set_title("What each process does to the weights by 8 h (small numbers: seeds lower, of 5)", loc="left",
                  fontsize=10)
-    ax.legend(fontsize=8, ncol=5)
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + 0.16 * (hi - lo))                # room for the legend above the bars
+    ax.legend(fontsize=8, ncol=7, loc="upper center", frameon=False)
     fig.tight_layout()
-    fig.savefig(RESULTS / "fig_depression_summary.png", dpi=150)
-    print("saved", RESULTS / "fig_depression_compare.png", RESULTS / "fig_depression_summary.png")
+    fig.savefig(RESULTS / f"fig_depression_summary{tag}.png", dpi=150)
+    print("saved", RESULTS / f"fig_depression_compare{tag}.png", RESULTS / f"fig_depression_summary{tag}.png")
 
 
 if __name__ == "__main__":

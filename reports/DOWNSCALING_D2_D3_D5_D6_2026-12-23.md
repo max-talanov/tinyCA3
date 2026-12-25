@@ -114,7 +114,8 @@ per event: without any 108 (8.5 cells); D3 70; D2 62 (7.6 cells).
 - D2 and D6 strengths are free choices (0.15 from Mitchell 1993's range; η mine). η 0.25 for D6 halves its cost
   to the stored weights.
 - D2 acts only through firing, because the calcium rule takes a fixed c_pre per presynaptic spike. Making c_pre
-  scale with release would let A1R lower NMDA calcium directly, as in the biology.
+  scale with release would let A1R lower NMDA calcium directly, as in the biology. Done on 25 December, with D2, D5 and D6 rerun on top of
+  D3: [DOWNSCALING_D2_D5_D6_ON_D3_2026-12-25.md](DOWNSCALING_D2_D5_D6_ON_D3_2026-12-25.md).
 - D5 only acts with the LFS protocol; in the default runs nothing triggers it.
 - D3 and D2 both lower replay of the stored patterns; whether that matters depends on what replay should drive
   next.

@@ -67,7 +67,8 @@ D3_S_MIN = 0.75
 D3_W_MAX = 1.5                 # the uniform rule (D3_ETA 0.1, no sparing) was the default on 2026-12-23 only
 # D2, presynaptic A1R inhibition: tonic adenosine lowers release, U -> U (1 - i_tonic) on every P1 synapse. i_tonic =
 # 0.15 at rat Schaffer collaterals, 34 C, 2.5 mM Ca (Mitchell, Lupica & Dunwiddie 1993), the value of TMSynPI in
-# tinyHippo-bio-plasticity. The phasic, activity-released part is not modelled. Off by default (--a1r 0.15).
+# tinyHippo-bio-plasticity. The phasic, activity-released part is not modelled. Off by default (--a1r 0.15). c_pre, the
+# calcium per presynaptic spike, scales with release too (circuit.set_release_scale), so D2 also reaches the tag rule.
 D2_TONIC = 0.15
 # D5 needs low-frequency stimulation soon after induction, which the main protocol has none of: --lfs adds one, 1 Hz
 # for LFS_N pulses onto the cells of the DA pattern, LFS_DELAY_S after encoding ends (Staubli & Lynch 1990: 5-15 min;
@@ -162,7 +163,7 @@ def main():
     if args.d5 and not args.lfs:
         raise SystemExit("--d5 needs --lfs: without low-frequency stimulation D5 never acts")
     if args.a1r > 0:                                    # D2: tonic A1R on the recurrent terminals
-        circ.set_release_scale(1.0 - args.a1r)          # U and the weight both x (1 - a1r); fixed 2026-12-24
+        circ.set_release_scale(1.0 - args.a1r)          # U, the weight and c_pre all x (1 - a1r) (2026-12-24)
     from cells import h
     syn_of = {(a, b): s for a, b, s in circ.p1}
     probe_rec = {}
