@@ -141,7 +141,7 @@ def main():
         json.dump(out, f, indent=1, ensure_ascii=False)
 
     conds = list(runs)
-    fig, axes = plt.subplots(len(conds), 1, figsize=(7.5, 3.4 * len(conds)), squeeze=False, sharex=True, sharey=True)
+    fig, axes = plt.subplots(len(conds), 1, figsize=(8.6, 3.4 * len(conds)), squeeze=False, sharex=True, sharey=True)
     for row, c in enumerate(conds):
         per_seed = [class_weight(d) for d in runs[c]]
         tg = np.geomspace(per_seed[0][0][0], 8.0, 600)
@@ -156,7 +156,8 @@ def main():
         ax.axhline(1.0, color="0.6", lw=0.6)
         ax.set_xscale("log")
         ax.set_xlim(tg[0], 8.0)
-        ax.set_title(f"{c} ({procs}): orange-red = DA-gated, blue = 5-HT-gated, grey = unmodulated twin"
+        pr = procs.replace("D3 + ", "") + " only, no events for D3" if "no replay" in c and args.ds > 0 else procs
+        ax.set_title(f"{c}, {pr}: orange-red DA-gated, blue 5-HT-gated, grey unmodulated twin"
                      f"{', dash-dot-dot = mixed' if PMIX else ''} ({len(per_seed)} seeds, band: range)",
                      fontsize=8)
         ax.set_ylabel("mean W = s (1 + T̃ + z) per class")
