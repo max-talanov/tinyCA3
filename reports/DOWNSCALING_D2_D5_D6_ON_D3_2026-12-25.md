@@ -96,6 +96,27 @@ counts in the 23 December report.
   +→X falls by 23%. The controls end at 0.80–0.85. The capture contrast drops from 0.53 to 0.26, mostly from D5
   erasing X.
 
+## D2 with D3 off (added 2026-12-28)
+
+The same D2 (release and c_pre × 0.85), run against no process at all (`--downscale 0 --a1r 0.15` vs
+`--downscale 0`, seeds 1–5). The old D2 of 23 December, without the c_pre scaling, is shown for comparison.
+
+| | X | + | X→+ | +→X | = | ‖ | none | Contrast | Replays with X or + | Active cells |
+|---|---|---|---|---|---|---|---|---|---|---|
+| no process | 1.542 | 1.546 | 1.529 | 1.528 | 1.006 | 1.006 | 1.001 | 0.53 | 79 | 8.5 |
+| D2, c_pre scaled | 1.555 (2) | 1.568 (2) | **1.383** (5) | **1.389** (5) | 1.004 (5) | 1.004 (5) | 0.998 (5) | 0.47 | 41 | 7.1 |
+| D2 old, c_pre fixed | 1.568 (0) | 1.576 (0) | 1.546 | 1.548 | 1.007 | 1.007 | 1.003 | 0.55 | 53 | 7.6 |
+
+W at 8 h, mean of 5 seeds (seeds lower than with no process, of 5).
+
+- **The pattern is the same as with D3 on, but milder.** The tags are weaker at encoding. One minute after
+  encoding, the twins are at 1.23 instead of 1.42 and "none" at 0.91 instead of 1.24. By 8 h the controls and
+  X and + are back at their usual values: X and + end 1% higher, as with the old D2. The cross-pattern
+  synapses end **9% lower** (1.38 vs 1.53, 5/5 seeds), against 16% lower with D3 on. So D3 roughly doubles
+  D2's cost to the cross-pattern synapses, by downscaling them once they sit below W 1.5.
+- **The c_pre scaling is what makes D2 matter.** Without it (old D2) nothing was lower at 8 h. With it, the
+  capture contrast drops from 0.53 to 0.47 and stored-pattern replays halve (79 → 41).
+
 ## Open points
 
 - D2's strength (0.15, Mitchell et al. 1993) and the linear scaling of c_pre with U are choices. In the biology
@@ -103,7 +124,6 @@ counts in the 23 December report.
 - With D3 on, the outcome depends on whether a synapse ends above or below W_max = 1.5. Anything that weakens
   a captured synapse at encoding (D2 on cross-pattern synapses, D6, D5) gets amplified by D3. W_max is
   therefore the most sensitive D3 parameter for these combinations.
-- D2 with the c_pre scaling has not been run with D3 off.
 - D5 still acts only with the LFS protocol; nothing in the default runs triggers it.
 
 Script: `depression_compare.py --d3on` (writes `results/layout_B/depression_compare_d3on.json` and the two
