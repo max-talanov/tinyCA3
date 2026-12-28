@@ -67,7 +67,7 @@ D3_S_MIN = 0.75
 D3_W_MAX = 1.5                 # the uniform rule (D3_ETA 0.1, no sparing) was the default on 2026-12-23 only
 # D2, presynaptic A1R inhibition: tonic adenosine lowers release, U -> U (1 - i_tonic) on every P1 synapse. i_tonic =
 # 0.15 at rat Schaffer collaterals, 34 C, 2.5 mM Ca (Mitchell, Lupica & Dunwiddie 1993), the value of TMSynPI in
-# tinyHippo-bio-plasticity. The phasic, activity-released part is not modelled. Off by default (--a1r 0.15). c_pre, the
+# tinyHippo-bio-plasticity. The phasic, activity-released part is not modelled. On by default since 2026-12-28 (--a1r 0 for off). c_pre, the
 # calcium per presynaptic spike, scales with release too (circuit.set_release_scale), so D2 also reaches the tag rule.
 D2_TONIC = 0.15
 # D5 needs low-frequency stimulation soon after induction, which the main protocol has none of: --lfs adds one, 1 Hz
@@ -139,9 +139,9 @@ def main():
     ap.add_argument("--d3-wmax", type=float, default=D3_W_MAX if D3_W_MAX else 0.0,
                     help="D3 phase 2: spare synapses with W = 1 + Tt + z near this value (0 = the uniform rule; "
                          "suffix _wm<x>)")
-    ap.add_argument("--a1r", type=float, default=0.0,
-                    help=f"D2 tonic A1R inhibition of P1 release, U -> U (1 - a1r); {D2_TONIC} = Mitchell et al. 1993 "
-                         "(suffix _a1r<x>)")
+    ap.add_argument("--a1r", type=float, default=D2_TONIC,
+                    help=f"D2 tonic A1R inhibition of P1 release, U, the weight and c_pre x (1 - a1r); default {D2_TONIC} "
+                         "= Mitchell et al. 1993 (on since 2026-12-28; --a1r 0 switches it off; suffix _a1r<x>)")
     ap.add_argument("--lfs", action="store_true", help="the LFS protocol onto the DA pattern (suffix _lfs)")
     ap.add_argument("--d5", action="store_true", help="D5 depotentiation after the LFS block (needs --lfs; suffix _d5)")
     ap.add_argument("--d6", type=float, default=0.0, help="D6 heterosynaptic depression at this eta (suffix _d6<x>)")
