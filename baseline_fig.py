@@ -9,6 +9,8 @@ Figure 2 (fig_baseline_d3d2_steps.png): the STC condition step by step: no proce
 class, so the share of D3 and of D2 can be read off.
 Strips along the top of each panel: when each process acts (D2 the whole run, encoding included; D3 after each
 replay event, 4 epochs x 20 events).
+Figure 3 (fig_replay_vs_norep.png, copied to docs/figs/replay_vs_norep_tinyCA3.png for the process list): W at 8 h
+per class with and without replay; orange = no replay, green = replay.
 W = s (1 + Tt + z) from the slow log (class means, class_stats.class_weight).
 Usage: TINYCA3_LAYOUT=B env -u PYTHONPATH .venv/bin/python baseline_fig.py
 """
@@ -126,7 +128,50 @@ def fig_steps():
     fig.savefig(RESULTS / "fig_baseline_d3d2_steps.png", dpi=150)
 
 
+# Figure 3 (fig_replay_vs_norep.png, also docs/figs/): W at 8 h per class with and without replay, STC condition.
+# Colour code: orange = no replay (U7 and D3 never act), green = replay; light = no process, dark = D2 (no replay) or
+# D3 + D2 (replay); the middle green is D3 alone.
+REPLAY_RUNS = (("no replay, no process", B + "_norep", "#fdd0a2"),
+               ("no replay, D2", B + "_norep_a1r0.15", "#e6550d"),
+               ("replay, no process", B, "#99d8c9"),
+               ("replay, D3", B + "_ds0.2_wm1.5", "#2ca25f"),
+               ("replay, D3 + D2 (main runs)", B + D3D2, "#00441b"))
+
+
+def fig_replay():
+    from class_stats import final_weight
+    classes = [k for _, cl in GROUPS for k, _, _ in cl]
+    fig, ax = plt.subplots(figsize=(11, 3.9))
+    n = len(REPLAY_RUNS)
+    wdt = 0.8 / n
+    x = np.arange(len(classes))
+    for i, (lab, suf, col) in enumerate(REPLAY_RUNS):
+        fw = [final_weight(d) for d in runs(suf).values()]
+        m = np.array([np.mean([f[k] for f in fw]) for k in classes])
+        lo = m - np.array([np.min([f[k] for f in fw]) for k in classes])
+        hi = np.array([np.max([f[k] for f in fw]) for k in classes]) - m
+        xs = x + (i - (n - 1) / 2) * wdt
+        ax.bar(xs, m - 1.0, wdt, bottom=1.0, color=col, edgecolor="k", lw=0.4, label=f"{lab} ({len(fw)} seeds)")
+        ax.errorbar(xs, m, yerr=(lo, hi), fmt="none", ecolor="0.3", lw=0.6, capsize=1.5)
+        for xi, v, l_, h_ in zip(xs, m, lo, hi):
+            up = v >= 0.99
+            ax.text(xi, v + h_ + 0.015 if up else v - l_ - 0.015, f"{v:.2f}", ha="center",
+                    va="bottom" if up else "top", fontsize=6, rotation=90)
+    ax.axhline(1.0, color="0.4", lw=0.7)
+    ax.set_xticks(x, ["X (DA)", "+ (5-HT)", "X→+", "+→X", "=", "‖", "none"])
+    ax.set_ylim(0.6, 1.9)
+    ax.set_ylabel("W at 8 h (mean, range over seeds)")
+    ax.set_title("W at 8 h with and without replay, STC condition (layout B). Orange: no replay, so U7 and D3 never "
+                 "act; green: replay", loc="left", fontsize=9.5)
+    ax.legend(fontsize=7.5, ncol=3, loc="upper right", frameon=False)
+    fig.tight_layout()
+    fig.savefig(RESULTS / "fig_replay_vs_norep.png", dpi=150)
+    fig.savefig(RESULTS.parent.parent / "docs" / "figs" / "replay_vs_norep_tinyCA3.png", dpi=150)
+
+
 if __name__ == "__main__":
     fig_conditions()
     fig_steps()
-    print("saved", RESULTS / "fig_baseline_d3d2.png", RESULTS / "fig_baseline_d3d2_steps.png")
+    fig_replay()
+    print("saved", RESULTS / "fig_baseline_d3d2.png", RESULTS / "fig_baseline_d3d2_steps.png",
+          RESULTS / "fig_replay_vs_norep.png")
