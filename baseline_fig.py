@@ -4,7 +4,7 @@ reports/BASELINE_D3_D2_2026-12-28.md).
 Figure 1 (fig_baseline_d3d2.png): STC, no STC and PRP block, one row each. Solid lines: the run with D3 + D2 (the new
 defaults); dashed lines: the same condition with no process (--downscale 0 --a1r 0). Columns: captured synapses
 inside the patterns (X, +), cross-pattern synapses (X→+, +→X), controls (=, ‖, none). The no-STC run with no process
-exists for seed 1 only (_nostc_trace); its W stays at 1 (plastic = 0).
+is shown for seed 1 (_nostc_trace); its W stays at 1 (plastic = 0), as in seeds 2-5 (_nostc).
 Figure 2 (fig_baseline_d3d2_steps.png): the STC condition step by step: no process, D3 only, D3 + D2, one panel per
 class, so the share of D3 and of D2 can be read off.
 Strips along the top of each panel: when each process acts (D2 the whole run, encoding included; D3 after each
@@ -83,7 +83,7 @@ def fig_conditions():
     handles = ([Line2D([], [], color=col, lw=2, label=lab) for _, cl in GROUPS for _, col, lab in cl]
                + [Line2D([], [], color="0.3", lw=1.8, label="D3 + D2 on (new default; mean of 5 seeds)"),
                   Line2D([], [], color="0.3", lw=1.2, ls=(0, (3, 2)),
-                         label="no process (same seeds; no STC: seed 1 only)"),
+                         label="no process (same seeds; no STC: seed 1)"),
                   Patch(color="0.3", alpha=0.2, label="band: min–max over seeds")] + legend_strips())
     fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8, frameon=False)
     fig.suptitle("Weight W = s (1 + T + z) per synapse class in the new baseline (D3 + D2 on) and with no process "

@@ -12,12 +12,16 @@ Layout B7 adds the mixed combination X∪‖ and two mixed classes:
 In B7 the twins also differ in presentation count: X and ‖ are presented 3 times, + and = twice.
 
 Reads results/layout_B/seeds/pilot_s{seed}{suffix}.pkl (run_pilot.py with TINYCA3_LAYOUT=B). For every condition
-found, reports W = mean 1 + Tt + z per class at 0.5, 1, 2, 4 and 8 h (mean and range over seeds), and draws
-Figure B1. Writes results/layout_B/class_stats.json and results/layout_B/fig_B1_classes.png.
+found, reports W = mean s (1 + Tt + z) per class at 0.5, 1, 2, 4 and 8 h (mean and range over seeds), and draws
+Figure B1.
+Since 2026-12-28 it reads the runs of the current defaults of run_pilot.py, D3 (--ds 0.2 --wm 1.5) and D2
+(--a1r 0.15), and writes class_stats_ds0.2_wm1.5_a1r0.15.json and fig_B1_classes_ds0.2_wm1.5_a1r0.15.png (report
+reports/BASELINE_D3_D2_2026-12-28.md). With --ds 0 --a1r 0 it reads the runs with neither process, as in every report
+before 2026-12-23, and writes class_stats.json and fig_B1_classes.png, which the other figure scripts read.
 With --mf-5ht x it reads the runs with a weaker mossy-fibre drive onto the + cells (suffix _mf<x>, before _girk).
 With --girk it reads the runs with the 5-HT1A -> Kir3 current (run_pilot.py --ht-girk, suffix _girk) and writes
 class_stats_girk.json and fig_B1_classes_girk.png.
-Usage: TINYCA3_LAYOUT=B .venv/bin/python class_stats.py   (or TINYCA3_LAYOUT=B7: results/layout_B7)
+Usage: TINYCA3_LAYOUT=B .venv/bin/python class_stats.py [--ds 0 --a1r 0]   (or TINYCA3_LAYOUT=B7: results/layout_B7)
 """
 import argparse
 import json
@@ -29,11 +33,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from circuit import BASIC_DISJOINT, LAYOUT, PA, PB, PC, PD, PMIX, RESULTS  # noqa: E402
+from run_pilot import D2_TONIC, D3_ETA, D3_W_MAX  # noqa: E402
 from palette import LS_NOREP, LS_PRP, class_colours  # noqa: E402
 
 SEEDS = (1, 2, 3, 4, 5)
-COND = {"10 min + trigger": "_mod10_gate30", "PRP block": "_mod10_gate30_prpblock",
+COND = {"10 min + trigger": "_mod10_gate30", "no STC": "_mod10_gate30_nostc", "PRP block": "_mod10_gate30_prpblock",
         "10 min + trigger, no replay": "_mod10_gate30_norep"}
+LS_NOSTC = (0, (6, 2, 1, 2))   # no STC (P1 plastic = 0), the condition added on 2026-12-28
 T_H = (0.5, 1.0, 2.0, 4.0, 8.0)
 MOD_CLASSES = (PA, PB, f"{PA}→{PB}", f"{PB}→{PA}")
 CTRL_CLASSES = (PC, PD, f"{PC}→{PD}", f"{PD}→{PC}", "none")
@@ -92,16 +98,24 @@ def main():
                          "unmodulated contrast")
     ap.add_argument("--ht7", action="store_true", help="runs with the 5-HT7 Ih shift (run_pilot.py --ht7-ih, suffix _ht7)")
     ap.add_argument("--mf-5ht", type=float, default=1.0, help="runs with a weaker drive onto the + cells (suffix _mf<x>)")
-    ap.add_argument("--ds", type=float, default=0.0,
-                    help="runs with replay downscaling D3 at this eta (run_pilot.py --downscale, suffix _ds<eta>). "
-                         "The no-replay condition has no events, so D3 never acts in it and its runs carry no suffix")
+    ap.add_argument("--ds", type=float, default=D3_ETA,
+                    help=f"runs with replay downscaling D3 at this eta (run_pilot.py --downscale, suffix _ds<eta>); "
+                         f"default {D3_ETA}, 0 = runs without D3. The no-replay condition has no events, so D3 never "
+                         "acts in it and its runs carry no D3 suffix")
+    ap.add_argument("--wm", type=float, default=D3_W_MAX or 0.0,
+                    help=f"D3 sparing W_max (run_pilot.py --d3-wmax, suffix _wm<x>); default {D3_W_MAX}, 0 = uniform D3")
+    ap.add_argument("--a1r", type=float, default=D2_TONIC,
+                    help=f"runs with D2 at this A1R inhibition (run_pilot.py --a1r, suffix _a1r<x>); default {D2_TONIC}, "
+                         "0 = runs without D2")
     args = ap.parse_args()
     tag = ((f"_mf{args.mf_5ht:g}" if args.mf_5ht != 1.0 else "") + ("_vol" if args.vol else "")
            + ("_girk" if args.girk else "") + ("_ht7" if args.ht7 else ""))
-    ds = f"_ds{args.ds:g}" if args.ds > 0 else ""
+    ds = (f"_ds{args.ds:g}" + (f"_wm{args.wm:g}" if args.wm > 0 else "")) if args.ds > 0 else ""
+    d2 = f"_a1r{args.a1r:g}" if args.a1r > 0 else ""
+    procs = " + ".join(p for p, on in (("D3", args.ds > 0), ("D2", args.a1r > 0)) if on) or "no D3, no D2"
     if not BASIC_DISJOINT:
         raise SystemExit(f"layout {LAYOUT}: synapse classes need disjoint basic patterns (use TINYCA3_LAYOUT=B)")
-    runs = {c: [d for d in (load(sd, suf) for sd in SEEDS) if d is not None] for c, suf in ((c, suf + tag + ("" if suf.endswith("_norep") else ds)) for c, suf in COND.items())}
+    runs = {c: [d for d in (load(sd, suf) for sd in SEEDS) if d is not None] for c, suf in ((c, suf + tag + ("" if suf.endswith("_norep") else ds) + d2) for c, suf in COND.items())}
     runs = {c: r for c, r in runs.items() if r}
     if not runs:
         raise SystemExit(f"no runs found in {RESULTS / 'seeds'}")
@@ -122,7 +136,7 @@ def main():
             r = res[k]
             print(f"  {k:6s} W(1h)={r['mean_at_h'][1.0]:.3f}  W(8h)={r['mean_8h']:.3f} [{r['min_8h']:.3f}, {r['max_8h']:.3f}]")
         print("  modulated - twin control at 8 h:", res["twin_difference_8h"])
-    tag += ds
+    tag += ds + d2
     with open(RESULTS / f"class_stats{tag}.json", "w") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
 
@@ -134,7 +148,7 @@ def main():
         ax = axes[row, 0]
         for k in ALL_CLASSES:
             ws = np.array([np.interp(tg, t, w[k]) for t, w in per_seed])
-            ls = LS_PRP if "PRP block" in c else LS_NOREP if "no replay" in c else CLS[k]
+            ls = LS_PRP if "PRP block" in c else LS_NOREP if "no replay" in c else LS_NOSTC if c == "no STC" else CLS[k]
             ax.plot(tg, ws.mean(0), color=CCOL[k], lw=1.6 if k in MOD_CLASSES + MIX_CLASSES else 1.2, ls=ls,
                     label=CLABEL[k])
             if len(ws) > 1:
@@ -142,10 +156,10 @@ def main():
         ax.axhline(1.0, color="0.6", lw=0.6)
         ax.set_xscale("log")
         ax.set_xlim(tg[0], 8.0)
-        ax.set_title(f"{c}: orange-red = DA-gated, blue = 5-HT-gated, grey = unmodulated twin"
+        ax.set_title(f"{c} ({procs}): orange-red = DA-gated, blue = 5-HT-gated, grey = unmodulated twin"
                      f"{', dash-dot-dot = mixed' if PMIX else ''} ({len(per_seed)} seeds, band: range)",
                      fontsize=8)
-        ax.set_ylabel("mean 1 + T̃ + z per synapse class")
+        ax.set_ylabel("mean W = s (1 + T̃ + z) per class")
     axes[-1, 0].set_xlabel("time from the start of encoding (h, log scale)")
     h_, l_ = axes[0, 0].get_legend_handles_labels()
     pos = {k: i for i, k in enumerate(ALL_CLASSES)}     # each modulated class next to its twin, then the rest
