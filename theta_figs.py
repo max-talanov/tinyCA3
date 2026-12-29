@@ -62,13 +62,14 @@ def architecture(out):
     box(ax, 104, 55, 124, 63, "Nucleus reuniens", RE, fs=10)
     # entorhinal-hippocampal loop
     path(ax, [(23, 60.5), (73, 60.5), (73, 55)], EC)
-    t(41, 62.3, "direct path to CA1", EC)
+    t(41, 62.3, "direct path to CA1 (gamma 60–120 Hz)", EC, fontsize=9)
     path(ax, [(23, 50.5), (40, 50.5)], EC)
     path(ax, [(31.5, 50.5), (31.5, 57.5), (60, 57.5), (60, 55)], EC)
     t(41, 59, "perforant path", EC)
     path(ax, [(50, 50.5), (55, 50.5)], DG)
     path(ax, [(65, 50.5), (70, 50.5)])
     path(ax, [(80, 50.5), (84, 50.5)])
+    t(69.6, 43.4, "gamma\n30–80 Hz", INK, ha="center", fontsize=8.5)
     ax.plot([89.5, 89.5, 75], [46, 40, 40], color=INK, lw=2, zorder=2)
     path(ax, [(75, 46), (75, 40), (23, 40)])
     path(ax, [(15, 43.5), (15, 47)], EC)
@@ -86,7 +87,7 @@ def architecture(out):
     t(48, 82, "mPFC to EC (reuniens also projects to EC)", PFC, ha="center")
     # septum
     ax.add_patch(FancyBboxPatch((36, 8), 28, 15, boxstyle="round,pad=0,rounding_size=2", fc="#f6eaf0", ec=MS, lw=1.3, zorder=1))
-    ax.text(50, 10.3, "Medial septum", color=MS, fontsize=12, weight="bold", ha="center", va="center", zorder=4)
+    ax.text(50, 10.3, "Medial septum: theta 4–12 Hz", color=MS, fontsize=8.8, weight="bold", ha="center", va="center", zorder=4)
     for x, s in [(41, "GABA"), (50, "ACh"), (59, "Glu")]:
         box(ax, x - 4, 14, x + 4, 21, s, MS, fs=10)
     path(ax, [(41, 21), (41, 34)], MS, inh=True)
@@ -154,9 +155,9 @@ def layers(ax):
     ax.plot(x, 10.8 + .75 * th, color="black", lw=3, zorder=5)
     ax.plot(x, 1.8 - 1.35 * th, color="black", lw=3, zorder=5)
     ax.annotate("", (1.15, 3.3), (1.15, 10.0), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.2))
-    ax.text(1.3, 6.0, "theta reverses", fontsize=9, color=INK, va="center", rotation=90)
-    for y, s, sub, c, inh in [(10.5, "Septum", "GABA, onto\ninterneurons", MS, True), (6.0, "CA3", "recurrent, theta-\nmodulated", PYR, False),
-                              (1.9, "EC layer III", "theta-modulated", EC, False)]:
+    ax.text(1.3, 6.0, "theta (4–12 Hz) reverses", fontsize=9, color=INK, va="center", rotation=90)
+    for y, s, sub, c, inh in [(10.5, "Septum", "GABA, onto\ninterneurons", MS, True), (6.0, "CA3", "gamma 30–80 Hz,\nnested in theta", PYR, False),
+                              (1.9, "EC layer III", "gamma 60–120 Hz,\nnested in theta", EC, False)]:
         path(ax, [(10.5, y), (9.35, y)], c, inh=inh, lw=4, z=5)
         ax.text(10.7, y + .1, s, color=c, fontsize=11.5, weight="bold", va="bottom")
         ax.text(10.7, y, sub, color=c, fontsize=9, va="top")
@@ -205,8 +206,10 @@ def self_organisation(out):
         y = np.mean([p for _, p in P], 0)
         a.plot(f[m], y[m], color=c, lw=2, label=f"g = {g:g}")
     a.axvspan(4, 12, color="#f0e9d2", zorder=0)
-    a.set(xlabel="frequency (Hz)", ylabel="power of the PYR rate\n(1 = independent cells)", xlim=(1, 40), ylim=(0, None))
-    a.legend(frameon=False, loc="upper right")
+    a.text(4.4, 18.2, "theta 4–12 Hz", ha="left", va="center", fontsize=9, color=MUTE)
+    a.text(8.6, 16.6, "7 Hz", va="center", weight="bold")
+    a.set(xlabel="frequency (Hz)", ylabel="power of the PYR rate\n(1 = independent cells)", xlim=(1, 40), ylim=(0, 19))
+    a.legend(frameon=False, loc="center right")
     a = fig.add_axes([.55, .09, .125, .27])
     y = S["g"][:, :, 0]
     a.errorbar(tm.G, y.mean(1), y.std(1), color="black", marker="o", ms=5, lw=2, capsize=2)
@@ -232,9 +235,10 @@ def self_organisation(out):
     a.errorbar(tm.KS, y.mean(1), y.std(1), color="black", marker="o", ms=5, lw=2, capsize=2)
     a.set(xlabel="coupling K (1/s)", ylabel="phase locking (PLV)", ylim=(0, 1))
     for K, y0, lab in [(0, .335, "uncoupled (K = 0): each region keeps its own frequency"), (15, .09, "coupled (K = 15): one frequency, fixed phase lags")]:
-        a = fig.add_axes([.745, y0, .245, .165])
+        a = fig.add_axes([.745, y0, .212, .165])
         t, th, _ = tm.regions(K, T=22.0, seed=2)
         m = (t >= 20) & (t < 21.2)
+        fr = tm.region_freqs(K)
         for i, k in enumerate(tm.REG):
             z = np.cos(th[m, i])
             a.plot((t[m] - 20) * 1000, z * .42 - i, color=col[k], lw=2)
@@ -242,6 +246,7 @@ def self_organisation(out):
             keep = [q for n, q in enumerate(pk) if n == 0 or q - pk[n - 1] > 60]
             a.plot((t[m][keep] - 20) * 1000, z[keep] * .42 - i, "v", color=col[k], ms=5)
             a.text(-20, -i, k, color=col[k], ha="right", va="center", weight="bold")
+            a.text(1215, -i, f"{fr[i]:.1f} Hz", color=col[k], va="center", weight="bold")
         a.set(xlim=(0, 1200), ylim=(-3.6, .75), yticks=[])
         a.set_title(lab, fontsize=10.5, loc="left")
         a.spines["left"].set_visible(False)

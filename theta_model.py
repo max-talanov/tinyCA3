@@ -113,6 +113,15 @@ def region_point(a):
     return regions(K, T=40.0, seed=seed)[2]
 
 
+def region_freqs(K, T=40.0):
+    """mean frequency of each region after 5 s, Hz, averaged over SEEDS"""
+    F = []
+    for s in SEEDS:
+        t, th, _ = regions(K, T=T, seed=s)
+        F.append((th[-1] - th[5000]) / (2 * np.pi * (t[-1] - t[5000])))
+    return np.mean(F, 0)
+
+
 G = (0, .1, .2, .3, .4, .5, .6, .8, 1.0, 1.2)
 CUTS = {"intact": (), "no O-LM to E": ("OE",), "no PV to E": ("PE",), "no E to E": ("EE",), "no adaptation": ("adapt",)}
 KS = (0, 2, 4, 6, 8, 10, 12, 15, 20, 25)
@@ -141,5 +150,7 @@ if __name__ == "__main__":
         f, p = spectrum(ei_network(1.0, T=11000.0, seed=seed, cut=("OE",))["rate"])
         m = (f >= 2) & (f <= 200)
         print(f"no O-LM to E, seed {seed}: overall peak {p[m].max():.0f} at {f[m][p[m].argmax()]:.0f} Hz")
+    for K in (0, 15):
+        print(f"K = {K:2d}  region frequencies (Hz) " + ", ".join(f"{r} {f:.2f}" for r, f in zip(REG, region_freqs(K))))
     for K, x in zip(KS, S["K"]):
         print(f"K = {K:2d}  mean pairwise PLV {x.mean():.2f} ± {x.std():.2f}")

@@ -20,11 +20,36 @@ Theta (4–12 Hz) has no single generator. Several circuits that each tend to os
 | 4 | EC → hippocampus → EC | Aligns the input and output of the hippocampus |
 | 5 | Hippocampus → mPFC ↔ reuniens → hippocampus | Long-range coordination, depending on the task |
 
+## Frequencies
+
+**Table 2.** Rhythms recorded in the brain (rat).
+
+| Rhythm | Frequency (Hz) | Where it comes from |
+| --- | --- | --- |
+| Theta | 4–12 | All five loops; paced by the septum |
+| Slower gamma in CA1 | 30–80 | CA3 input, on the falling phase of theta (Schomburg 2014) |
+| Mid gamma in CA1 | 60–120 | Entorhinal input, at the theta peak (Schomburg 2014) |
+| Fast gamma in CA1 | above 100 | Local to CA1, strongest at the theta trough (Schomburg 2014) |
+
+Gamma is nested in theta: each input arrives in its own part of the theta cycle. The gamma bands overlap, and their limits differ between papers.
+
+**Table 3.** Frequencies in our simulations (Fig. 2). The uncoupled region values are chosen inputs, not measurements; the coupled values are results.
+
+| Element | Uncoupled (Hz) | Coupled (Hz) |
+| --- | --- | --- |
+| Local network (B) | no theta peak | 7.0 |
+| Septum (C) | 8.0 | 7.1 |
+| Entorhinal cortex (C) | 7.4 | 7.1 |
+| Hippocampus (C) | 6.8 | 7.1 |
+| mPFC (C) | 6.0 | 7.0 |
+
+Coupled means g = 1 in B and K = 15 in C. At K = 15 the mPFC still skips an occasional cycle, so its mean is slightly lower. At K = 20 all four regions run at 6.8 Hz.
+
 ## How it self-organises
 
 ![Theta across the CA1 layers, in one local network, and in four coupled regions](figs/theta_self_organisation.png)
 
-**Figure 2.** **A**, drawing: theta reverses in phase between stratum oriens and lacunosum-moleculare (LM), with the cells and inputs that act in each layer. **B**, simulation: a network of 400 pyramidal, 60 PV and 60 O-LM cells receives input with no rhythm in it. Without recurrent coupling the cells fire independently. With coupling, a peak appears at about 7 Hz. **C**, simulation: four regions, each with its own frequency, lock to one frequency when coupled. Error bars: s.d. over 5 seeds.
+**Figure 2.** **A**, drawing: theta reverses in phase between stratum oriens and lacunosum-moleculare (LM), with the cells and inputs that act in each layer and the gamma band each input carries. **B**, simulation: a network of 400 pyramidal, 60 PV and 60 O-LM cells receives input with no rhythm in it. Without recurrent coupling the cells fire independently. With coupling, a peak appears at about 7 Hz. **C**, simulation: four regions, each with its own frequency, lock to one frequency when coupled; the labels give mean frequencies. Error bars: s.d. over 5 seeds.
 
 1. **Local rhythm (Fig. 2B).** Pyramidal cells excite each other and recruit O-LM cells. The slow inhibition that follows silences them, and as it decays they fire together again.
 2. **Pacing.** Septal GABA cells inhibit hippocampal interneurons in rhythm. This opens regular windows in which pyramidal cells can fire.
@@ -39,7 +64,7 @@ Here ω is a region's own frequency, K the overall coupling, w and τ the weight
 
 ## What the simulations show
 
-**Table 2.** The local network with one element removed, at g = 1. Power is the highest value between 4 and 12 Hz, where 1 means independent cells (mean ± s.d., 5 seeds).
+**Table 4.** The local network with one element removed, at g = 1. Power is the highest value between 4 and 12 Hz, where 1 means independent cells (mean ± s.d., 5 seeds).
 
 | Network | Theta power | Frequency (Hz) | Pyramidal rate (Hz) |
 | --- | --- | --- | --- |
@@ -74,7 +99,7 @@ Phase lags are also not simple conduction delays. Between successive stages of t
 
 ## What this means for tinyCA3
 
-tinyCA3 already has all-to-all recurrent excitation, basket-cell inhibition and a CA3 → EC loop. It has no O-LM cells and no septum. By analogy with Table 2, slow inhibition is the main missing element. This has not been tested in tinyCA3.
+tinyCA3 already has all-to-all recurrent excitation, basket-cell inhibition and a CA3 → EC loop. It has no O-LM cells and no septum. By analogy with Table 4, slow inhibition is the main missing element. This has not been tested in tinyCA3.
 
 A test would add O-LM cells, keep the EC and DG input free of rhythm, and vary the recurrent weights. If theta appears, the network generates it. If it needs a rhythmic septal input, theta is imposed.
 
@@ -87,7 +112,7 @@ A test would add O-LM cells, keep the EC and DG input free of rhythm, and vary t
 
 ## Reproduce
 
-`python3 theta_model.py` prints the numbers in Table 2; `python3 theta_figs.py` draws both figures.
+`python3 theta_model.py` prints the numbers in Tables 3 and 4; `python3 theta_figs.py` draws both figures.
 
 ## Sources
 
@@ -99,6 +124,7 @@ A test would add O-LM cells, keep the EC and DG input free of rhythm, and vary t
 - Mizuseki et al. 2009, *Neuron* 64:267–280. [doi](https://doi.org/10.1016/j.neuron.2009.08.037)
 - Patel et al. 2012, *Neuron* 75:410–417 (180° along the long axis). [doi](https://doi.org/10.1016/j.neuron.2012.07.015)
 - Petersen & Buzsáki 2020, *Neuron* 107:731–744. [doi](https://doi.org/10.1016/j.neuron.2020.05.023)
+- Schomburg et al. 2014, *Neuron* 84:470–485. [doi](https://doi.org/10.1016/j.neuron.2014.08.051)
 - Siapas, Lubenov & Wilson 2005, *Neuron* 46:141–151. [doi](https://doi.org/10.1016/j.neuron.2005.02.028)
 
 The layout of Figure 2 was suggested by Figure 4 of the review *Hippocampal–Cortical Circuits and Memory* (theta–gamma oscillations). All panels are our own.
