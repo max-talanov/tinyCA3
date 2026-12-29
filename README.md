@@ -6,6 +6,7 @@ plasticity on every synapse and replay through the CA3 → EC → DG → CA3 loo
 - Circuit: [docs/ca3_basic_circuit_architecture.md](docs/ca3_basic_circuit_architecture.md)
 - Implementation plan and stages: [docs/implementation_plan.md](docs/implementation_plan.md)
 - STC and replay algorithm: [docs/stc_replay_algorithm_tinyCA3.md](docs/stc_replay_algorithm_tinyCA3.md)
+- Theta self-organisation (background, toy models): [docs/theta_self_organisation.md](docs/theta_self_organisation.md)
 - Literature: [docs/synaptic_tagging_literature_review.md](docs/synaptic_tagging_literature_review.md)
 - Results per stage: [reports/RESULTS_2026-11-17.md](reports/RESULTS_2026-11-17.md)
 
